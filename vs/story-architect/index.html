@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Story Architect</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://js.puter.com/v2/"></script>
+</head>
+<body>
+  <header class="top-header">
+    <div class="header-brand">Story Architect</div>
+    <div id="systemIndicator" class="system-indicator ready" role="status" aria-live="polite">
+      <span class="system-dot"></span>
+      <span id="systemStatusLabel">System Ready</span>
+    </div>
+    <div class="mode-toggle" role="group" aria-label="Workspace mode">
+      <button id="guidedModeBtn" type="button">Beginner (Guided)</button>
+      <button id="proModeBtn" type="button">Pro (Workspace)</button>
+    </div>
+  </header>
+
+  <main id="guidedApp" class="guided-app" hidden>
+    <section class="guided-card">
+      <div class="guided-intro">
+        <span class="guided-kicker">STORY ARCHITECT · GUIDED</span>
+        <h1>Let’s build your story universe.</h1>
+        <p>Answer a few questions. Your ideas and the expanded story notes will be saved as you go.</p>
+      </div>
+      <div class="guided-progress" aria-label="Story setup progress">
+        <span class="progress-step active" data-progress-step="1">Idea</span>
+        <span class="progress-line"></span>
+        <span class="progress-step" data-progress-step="2">Character</span>
+        <span class="progress-line"></span>
+        <span class="progress-step" data-progress-step="3">Conflict</span>
+      </div>
+      <div id="guidedHistory" class="guided-history" aria-live="polite"></div>
+      <section id="guidedStep1" class="guided-step active">
+        <label for="guidedIdea"><span class="step-number">01</span> What is your core idea?</label>
+        <p class="step-hint">A sentence or two is plenty. What kind of story do you want to tell?</p>
+        <textarea id="guidedIdea" class="guided-input" placeholder="A young cartographer discovers that the maps are changing the world..."></textarea>
+        <button id="generateStep1" class="primary guided-generate" type="button">Generate story foundation</button>
+      </section>
+      <section id="guidedStep2" class="guided-step" hidden>
+        <label for="guidedCharacter"><span class="step-number">02</span> Who is the main character?</label>
+        <p class="step-hint">Tell us who they are, what they want, or what makes them interesting.</p>
+        <textarea id="guidedCharacter" class="guided-input" placeholder="A cautious apprentice cartographer who wants to find her missing brother..."></textarea>
+        <button id="generateStep2" class="primary guided-generate" type="button">Generate character profile</button>
+      </section>
+      <section id="guidedStep3" class="guided-step" hidden>
+        <label for="guidedConflict"><span class="step-number">03</span> What is the main conflict?</label>
+        <p class="step-hint">What stands in the way, and what could be lost if your character fails?</p>
+        <textarea id="guidedConflict" class="guided-input" placeholder="Each new map erases a real place, and the next one points to her brother..."></textarea>
+        <button id="generateStep3" class="primary guided-generate" type="button">Generate main conflict</button>
+      </section>
+      <section id="guidedComplete" class="guided-complete" hidden>
+        <span class="complete-mark" aria-hidden="true">✓</span>
+        <h2>Your story universe has a beginning.</h2>
+        <p>Your idea, main character, and conflict are saved in your Story Bible.</p>
+        <button id="enterProBtn" class="primary guided-generate" type="button">Enter Pro Workspace to see your files</button>
+      </section>
+      <section id="guidedManualPanel" class="guided-manual" hidden>
+        <label for="guidedManualPrompt">Copy this prompt to your AI assistant</label>
+        <textarea id="guidedManualPrompt" readonly></textarea>
+        <button id="guidedCopyPromptBtn" type="button">Copy prompt</button>
+        <label for="guidedManualReply">Paste its expanded answer</label>
+        <textarea id="guidedManualReply" placeholder="Paste the generated answer here..."></textarea>
+        <button id="guidedInsertReplyBtn" class="primary" type="button">Save response and continue</button>
+      </section>
+      <div id="guidedStatus" class="guided-status" role="status">Ready</div>
+    </section>
+  </main>
+
+  <div id="appShell" class="app-shell" aria-hidden="true">
+    <aside class="left-panel panel">
+      <div class="brand">Story Architect</div>
+      <button id="newProjectBtn" class="primary">+ Project</button>
+      <select id="projectSelect" class="project-select" aria-label="Current project"></select>
+      <textarea id="seedIdea" class="seed-idea" aria-label="Project seed idea" placeholder="Seed idea"></textarea>
+      <div class="json-actions">
+        <button id="downloadJsonBtn">⭳ JSON</button>
+        <label class="import-label">⭱ Imp<input id="importJsonInput" type="file" accept=".json,application/json"></label>
+        <button id="deleteProjectBtn">Del P</button>
+      </div>
+      <nav id="assetTree" class="asset-tree"></nav>
+    </aside>
+
+    <main class="center-panel panel">
+      <input id="assetTitle" class="asset-title" aria-label="Asset title" placeholder="Asset title">
+      <div class="toolbar">
+        <button id="mapBtn" aria-expanded="false">Map</button>
+        <button id="downloadMdBtn">Download</button>
+        <button id="deleteAssetBtn">Del</button>
+        <button id="relBtn" disabled>REL: </button>
+        <button id="formatChatLogBtn" disabled>Format as Chat Log</button>
+      </div>
+      <textarea id="assetBody" class="asset-body" aria-label="Asset body" placeholder="Write or paste story material..."></textarea>
+      <div id="mapContainer" class="map-container" hidden></div>
+      <div id="transcriptPreview" class="transcript-preview" hidden></div>
+      <div id="statusBar" class="status-bar">Ready</div>
+    </main>
+
+    <aside class="right-panel panel">
+      <select id="agentSelect" class="agent-select" aria-label="AI agent"></select>
+      <div class="chat-options">
+        <label for="tierSelect">AI:</label>
+        <select id="tierSelect" aria-label="AI tier">
+          <option value="auto">Puter / Ollama / Manual</option>
+          <option value="puter">Puter</option>
+          <option value="ollama">Ollama</option>
+          <option value="manual">Manual</option>
+        </select>
+      </div>
+      <div id="chatTranscript" class="chat-transcript"></div>
+      <textarea id="chatInput" class="chat-input" aria-label="Chat message" placeholder="Ask the selected agent..."></textarea>
+      <div class="chat-actions">
+        <button id="sendBtn" class="primary">Send</button>
+        <button id="copyPromptBtn">Copy Prompt</button>
+      </div>
+      <div id="manualPanel" class="manual-panel" hidden>
+        <label>Built prompt
+          <textarea id="manualPrompt" readonly></textarea>
+        </label>
+        <button id="copyManualBtn">Copy</button>
+        <label>Paste AI reply
+          <textarea id="manualReply"></textarea>
+        </label>
+        <button id="insertManualBtn" class="primary">Insert</button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="bootOverlay" class="boot-overlay" role="status" aria-live="polite">
+    <div class="boot-content">
+      <span class="boot-orbit" aria-hidden="true"></span>
+      <span>Loading Story Universe...</span>
+    </div>
+  </div>
+
+  <script src="state.js"></script>
+  <script src="agents.js"></script>
+  <script src="ai.js"></script>
+  <script src="ui.js"></script>
+  <script src="map.js"></script>
+  <script src="export.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
