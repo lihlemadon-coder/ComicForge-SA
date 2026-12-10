@@ -1,5 +1,4 @@
 var appMode = "guided";
-let guidedPendingStep = 0;
 let guidedGenerating = false;
 
 const GUIDED_STEPS = {
@@ -59,6 +58,35 @@ function updateMemoryStatus() {
     memory.storyBible.length + " story bible entries.");
 }
 
+function initializeProviderPreference() {
+  const select = document.getElementById("providerSelect");
+  let providerId = "puter";
+  try {
+    const savedProvider = localStorage.getItem("sa_provider");
+    if (savedProvider && AI_PROVIDERS[savedProvider]) providerId = savedProvider;
+    else localStorage.setItem("sa_provider", providerId);
+  } catch (error) {
+    setStatus("Error loading provider preference");
+  }
+  select.value = providerId;
+  select.addEventListener("change", () => {
+    try {
+      localStorage.setItem("sa_provider", select.value);
+      setStatus("AI Provider set to " + AI_PROVIDERS[select.value].name + ".");
+    } catch (error) {
+      setStatus("Error saving provider preference");
+    }
+  });
+}
+
+function providerKeyFields() {
+  return Array.from(document.querySelectorAll("[data-key-provider]"));
+}
+
+function clearProviderKeyFields() {
+  for (const input of providerKeyFields()) input.value = "";
+}
+
 function showGuidedStep(step) {
   for (let index = 1; index <= 3; index++) {
     const section = document.getElementById("guidedStep" + index);
@@ -85,7 +113,7 @@ function addGuidedTurn(label, text) {
   document.getElementById("guidedHistory").appendChild(turn);
 }
 
-function saveGuidedAnswer(step, original, expanded) {
+function saveGuidedAnswer(step, original, expanded, providerName) {
   const config = GUIDED_STEPS[step];
   const project = getActiveProject();
   const content = expanded.trim();
@@ -101,21 +129,18 @@ function saveGuidedAnswer(step, original, expanded) {
   saveState();
   addGuidedTurn("Your idea", original.trim());
   addGuidedTurn("Story Architect", content);
-  document.getElementById("guidedManualPanel").hidden = true;
-  document.getElementById("guidedManualReply").value = "";
-  document.getElementById("guidedManualPrompt").value = "";
   renderAll();
 
   if (step < 3) {
     showGuidedStep(step + 1);
-    setStatus("Saved — continue with the next question.");
+    setStatus("Answered via " + providerName + " — saved. Continue with the next question.");
   } else {
     for (let index = 1; index <= 3; index++) {
       document.getElementById("guidedStep" + index).hidden = true;
       document.querySelector('[data-progress-step="' + index + '"]').classList.add("done");
     }
     document.getElementById("guidedComplete").hidden = false;
-    setStatus("Story universe saved.");
+    setStatus("Answered via " + providerName + " — story universe saved.");
   }
 }
 
@@ -141,16 +166,9 @@ async function generateGuidedStep(step) {
   }
   try {
     const result = await callAI(config.agent, config.instruction + original);
-    if (result.tier === "manual") {
-      guidedPendingStep = step;
-      document.getElementById("guidedManualPrompt").value = result.prompt;
-      document.getElementById("guidedManualPanel").hidden = false;
-      setStatus("Manual mode — paste the expanded answer to continue.");
-    } else {
-      saveGuidedAnswer(step, original, result.text);
-    }
+    saveGuidedAnswer(step, original, result.text, result.providerName);
   } catch (error) {
-    setStatus("Error: guided generation failed");
+    setStatus(error.message || "Error: guided generation failed");
   } finally {
     guidedGenerating = false;
     button.disabled = false;
@@ -241,24 +259,6 @@ function wireEvents() {
   document.getElementById("generateStep1").addEventListener("click", () => generateGuidedStep(1));
   document.getElementById("generateStep2").addEventListener("click", () => generateGuidedStep(2));
   document.getElementById("generateStep3").addEventListener("click", () => generateGuidedStep(3));
-  document.getElementById("guidedInsertReplyBtn").addEventListener("click", () => {
-    const response = document.getElementById("guidedManualReply").value.trim();
-    if (!guidedPendingStep || !response) {
-      setStatus("Paste an expanded answer before saving.");
-      return;
-    }
-    const step = guidedPendingStep;
-    guidedPendingStep = 0;
-    saveGuidedAnswer(step, document.getElementById(GUIDED_STEPS[step].input).value, response);
-  });
-  document.getElementById("guidedCopyPromptBtn").addEventListener("click", async () => {
-    try {
-      await manualCopy(document.getElementById("guidedManualPrompt").value);
-      setStatus("Prompt copied.");
-    } catch (error) {
-      setStatus("Error copying prompt");
-    }
-  });
   document.getElementById("enterProBtn").addEventListener("click", enterProWorkspace);
   document.getElementById("downloadJsonBtn").addEventListener("click", exportProjectJson);
   document.getElementById("importJsonInput").addEventListener("change", event => {
@@ -269,7 +269,41 @@ function wireEvents() {
   document.getElementById("agentSelect").addEventListener("change", event => {
     selectedAgentId = event.target.value;
   });
+  document.getElementById("providerSettingsBtn").addEventListener("click", () => {
+    try {
+      for (const input of providerKeyFields()) {
+        input.value = localStorage.getItem("sa_key_" + input.dataset.keyProvider) || "";
+      }
+    } catch (error) {
+      setStatus("Error loading provider API keys");
+      return;
+    }
+    document.getElementById("settingsDialog").showModal();
+  });
+  document.getElementById("cancelProviderSettingsBtn").addEventListener("click", () => {
+    document.getElementById("settingsDialog").close();
+  });
+  document.getElementById("settingsDialog").addEventListener("close", clearProviderKeyFields);
+  document.getElementById("saveProviderSettingsBtn").addEventListener("click", () => {
+    try {
+      for (const input of providerKeyFields()) {
+        const storageKey = "sa_key_" + input.dataset.keyProvider;
+        const value = input.value.trim();
+        if (value) localStorage.setItem(storageKey, value);
+        else localStorage.removeItem(storageKey);
+      }
+      document.getElementById("settingsDialog").close();
+      setStatus("Provider API keys saved in this browser.");
+    } catch (error) {
+      setStatus("Error saving provider API keys");
+    }
+  });
   document.getElementById("sendBtn").addEventListener("click", sendChat);
+  document.getElementById("useExamplePrompt").addEventListener("click", () => {
+    const input = document.getElementById("chatInput");
+    input.value = "Draft a clever villain who is secretly protecting the city.";
+    input.focus();
+  });
   document.getElementById("chatInput").addEventListener("keydown", event => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") sendChat();
   });
@@ -282,23 +316,12 @@ function wireEvents() {
     await manualCopy(prompt);
     setStatus("Prompt copied");
   });
-  document.getElementById("copyManualBtn").addEventListener("click", () => {
-    manualCopy(document.getElementById("manualPrompt").value);
-  });
-  document.getElementById("insertManualBtn").addEventListener("click", () => {
-    const reply = document.getElementById("manualReply").value.trim();
-    if (!reply) return;
-    chatMessages.push({ role: "assistant", text: reply });
-    document.getElementById("manualReply").value = "";
-    document.getElementById("manualPanel").hidden = true;
-    renderChat();
-    setStatus("Manual mode");
-  });
 }
 
 function bootApp() {
   loadState();
   wireEvents();
+  initializeProviderPreference();
   renderAll();
   setAppMode(readModePreference(), false);
   document.getElementById("guidedIdea").value = getActiveProject().seedIdea || "";

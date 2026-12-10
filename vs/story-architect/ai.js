@@ -61,9 +61,83 @@ function buildContext(agentId, userMessage) {
   return context.slice(0, 24000);
 }
 
+const AI_PROVIDERS = {
+  puter: { name: "Puter" },
+  groq: {
+    name: "Groq",
+    endpoint: "https://api.groq.com/openai/v1/chat/completions",
+    model: "llama-3.3-70b-versatile"
+  },
+  openrouter: {
+    name: "OpenRouter",
+    endpoint: "https://openrouter.ai/api/v1/chat/completions",
+    model: "openrouter/free"
+  },
+  mistral: {
+    name: "Mistral",
+    endpoint: "https://api.mistral.ai/v1/chat/completions",
+    model: "mistral-small-latest"
+  },
+  aion: {
+    name: "Aion Labs",
+    endpoint: "https://api.aionlabs.ai/v1/chat/completions",
+    model: "aion-labs/aion-2.0"
+  }
+};
+
+async function callOpenAICompatibleProvider(providerId, messages) {
+  const provider = AI_PROVIDERS[providerId];
+  let apiKey;
+  try {
+    apiKey = localStorage.getItem("sa_key_" + providerId);
+  } catch (error) {
+    throw new Error("Browser storage is unavailable. Enable localStorage to use " + provider.name + ".");
+  }
+  if (!apiKey) {
+    throw new Error("Please add your API key for " + provider.name + " in Settings.");
+  }
+
+  let response;
+  try {
+    response = await fetch(provider.endpoint, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + apiKey,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ model: provider.model, messages, stream: false })
+    });
+  } catch (error) {
+    const reason = error && error.message ? " (" + error.message + ")" : "";
+    throw new Error("Could not connect to " + provider.name + ". Check your internet connection and provider availability." + reason);
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error(provider.name + " returned an invalid response (HTTP " + response.status + ").");
+  }
+  if (!response.ok) {
+    const apiError = result && result.error;
+    const detail = apiError && typeof apiError === "object" ? apiError.message : apiError;
+    throw new Error(provider.name + " request failed (HTTP " + response.status + ")" +
+      (detail ? ": " + String(detail).slice(0, 300) : "."));
+  }
+
+  const choice = result && result.choices && result.choices[0];
+  const text = choice && choice.message && choice.message.content;
+  if (typeof text !== "string" || !text.trim()) {
+    throw new Error(provider.name + " returned no response text.");
+  }
+  return text;
+}
+
 async function callAI(agentId, userMessage) {
   const agent = AGENTS[agentId];
-  const tier = document.getElementById("tierSelect").value;
+  const providerId = document.getElementById("providerSelect").value;
+  const provider = AI_PROVIDERS[providerId];
+  if (!provider) throw new Error("Select a supported AI provider.");
   const context = buildContext(agentId, userMessage);
   const systemMessage = agent.system + "\n\nSTORY BIBLE CONTEXT:\n" + context;
   const messages = [
@@ -71,33 +145,21 @@ async function callAI(agentId, userMessage) {
     { role: "user", content: userMessage }
   ];
 
-  if (tier === "puter" || tier === "auto") {
-    if (typeof window.puter !== "undefined" && window.puter.ai) {
-      try {
-        const result = await window.puter.ai.chat(messages, { model: "google/gemini-2.5-flash" });
-        const text = typeof result === "string" ? result : (result.message && result.message.content);
-        if (text) return { text, tier: "puter" };
-      } catch (error) {}
+  if (providerId === "puter") {
+    if (typeof window.puter === "undefined" || !window.puter.ai) {
+      throw new Error("Puter could not load. Check your internet connection and try again.");
     }
-  }
-
-  if (tier === "ollama" || tier === "auto") {
+    let result;
     try {
-      const response = await fetch("http://localhost:11434/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "llama3.2", messages, stream: false })
-      });
-      if (response.ok) {
-        const result = await response.json();
-        const text = result.message && result.message.content;
-        if (text) return { text, tier: "ollama" };
-      }
-    } catch (error) {}
+      result = await window.puter.ai.chat(messages, { model: "google/gemini-2.5-flash" });
+    } catch (error) {
+      throw new Error("Puter request failed: " + (error && error.message ? error.message : "unknown error."));
+    }
+    const text = typeof result === "string" ? result : (result.message && result.message.content);
+    if (!text) throw new Error("Puter returned no response text.");
+    return { text, provider: providerId, providerName: provider.name };
   }
 
-  if (tier !== "puter" && tier !== "ollama") {
-    return { text: null, tier: "manual", prompt: messages.map(item => item.role.toUpperCase() + ":\n" + item.content).join("\n\n") };
-  }
-  return { text: null, tier: "manual", prompt: messages.map(item => item.role.toUpperCase() + ":\n" + item.content).join("\n\n") };
+  const text = await callOpenAICompatibleProvider(providerId, messages);
+  return { text, provider: providerId, providerName: provider.name };
 }

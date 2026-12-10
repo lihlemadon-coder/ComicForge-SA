@@ -89,9 +89,13 @@ function renderAssetTree() {
 function renderEditor() {
   const asset = getActiveAsset();
   const section = getActiveAssetSection();
+  const help = document.getElementById("editorHelp");
   document.getElementById("assetTitle").value = asset ? asset.title : "";
   document.getElementById("assetBody").value = asset ? asset.body : "";
   document.getElementById("assetBody").placeholder = asset ? "Write or paste story material..." : "Select or add an asset.";
+  help.textContent = asset
+    ? "Editing " + SECTION_NAMES[section] + ". Changes autosave. Ask an agent on the right to draft text, then add its reply here."
+    : "Select an asset on the left, or use a section’s + button. Ask an agent on the right to draft content for you.";
   document.getElementById("deleteAssetBtn").disabled = !asset;
   document.getElementById("downloadMdBtn").disabled = !asset;
   document.getElementById("relBtn").disabled = !asset || section !== "characters";
@@ -130,7 +134,10 @@ function renderChat() {
     bubble.textContent = message.text;
     if (message.role === "assistant") {
       const insert = document.createElement("button");
-      insert.textContent = "Insert into Asset";
+      insert.textContent = "Add reply to this asset";
+      insert.title = getActiveAsset()
+        ? "Append this reply to the selected asset"
+        : "No asset is selected; this will create a Chat Log";
       insert.addEventListener("click", () => insertReply(message.text));
       bubble.appendChild(insert);
     }
@@ -191,20 +198,14 @@ async function sendChat() {
     const result = await callAI(selectedAgentId, message);
     chatThinking = false;
     renderChat();
-    if (result.tier === "manual") {
-      document.getElementById("manualPanel").hidden = false;
-      document.getElementById("manualPrompt").value = result.prompt;
-      setStatus("Manual mode");
-    } else {
-      chatMessages.push({ role: "assistant", text: result.text });
-      renderChat();
-      setStatus(result.tier === "puter" ? "Answered via Puter" :
-        result.tier === "ollama" ? "Answered via Ollama" : "Manual mode");
-    }
+    chatMessages.push({ role: "assistant", text: result.text });
+    renderChat();
+    setStatus("Answered via " + result.providerName);
   } catch (error) {
     chatThinking = false;
+    chatMessages.push({ role: "error", text: error.message || "AI request failed." });
     renderChat();
-    setStatus("Error: AI request failed");
+    setStatus(error.message || "Error: AI request failed");
   }
 }
 
