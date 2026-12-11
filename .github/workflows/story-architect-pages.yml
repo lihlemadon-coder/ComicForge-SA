@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - ".github/workflows/story-architect-pages.yml"
-      - "vs/story-architect/**"
   workflow_dispatch:
 
 permissions:
@@ -20,6 +17,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -29,10 +27,17 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Assemble site and preserve ComicForge
+        run: |
+          mkdir -p _site/vs/story-architect
+          cp index.html manifest.json _site/
+          cp -R css js presets theme _site/
+          cp -R vs/story-architect/. _site/vs/story-architect/
+          touch _site/.nojekyll
       - name: Upload Story Architect
         uses: actions/upload-pages-artifact@v3
         with:
-          path: vs/story-architect
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

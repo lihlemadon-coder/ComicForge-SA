@@ -15,7 +15,7 @@
 3. On a phone-sized screen, use **Library** to add/select an asset, **Write** to edit it, and **Agent** to draft a reply. Changes autosave in that browser.
 4. To see the phone layout on a computer, narrow the browser window below 700 pixels or use the browser's device/mobile preview.
 
-The app is static and has no backend. This repository's GitHub Actions workflow publishes only the `vs/story-architect` folder when changes are pushed to `main`. The project URL is `https://lihlemadon-coder.github.io/ComicForge-SA/`.
+The app is static and has no backend. The repository's GitHub Actions workflow preserves ComicForge SA and publishes this app at `https://lihlemadon-coder.github.io/ComicForge-SA/vs/story-architect/`.
 
 Each visitor's projects and provider keys stay in that visitor's browser; never publish an API key.
 
