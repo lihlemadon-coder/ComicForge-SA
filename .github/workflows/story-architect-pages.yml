@@ -35,7 +35,7 @@ jobs:
           cp -R vs/story-architect/. _site/vs/story-architect/
           touch _site/.nojekyll
       - name: Upload Story Architect
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: _site
       - name: Deploy to GitHub Pages
