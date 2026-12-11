@@ -1,5 +1,7 @@
 # Story Architect
 
+The first visit opens a short **Current State** guide; use **Help / Focus** in the header to reopen it. The app includes Guided setup, the Story Bible and asset library, seven specialist agents, configurable AI providers, relationship maps, project JSON backup/import, Markdown export, Clan / Faction generation, and six-panel comic storyboards with in-app Puter image generation.
+
 ## Phone layout plan
 
 - On a phone, the workspace uses three bottom tabs: **Library**, **Write**, and **Agent**. Only the selected panel is shown, so the writing area stays readable instead of squeezing the desktop columns together.

@@ -48,7 +48,7 @@ function setAppMode(mode, persist) {
     try {
       localStorage.setItem("sa_mode", appMode);
     } catch (error) {
-      setStatus("Error saving mode preference");
+      setStatus("Workspace mode could not be remembered, but this session will continue.", "error");
     }
   }
 }
@@ -67,7 +67,7 @@ function initializeProviderPreference() {
     if (savedProvider && AI_PROVIDERS[savedProvider]) providerId = savedProvider;
     else localStorage.setItem("sa_provider", providerId);
   } catch (error) {
-    setStatus("Error loading provider preference");
+    setStatus("AI provider preference could not be loaded. Puter is selected for this session.", "error");
   }
   select.value = providerId;
   select.addEventListener("change", () => {
@@ -75,7 +75,7 @@ function initializeProviderPreference() {
       localStorage.setItem("sa_provider", select.value);
       setStatus("AI Provider set to " + AI_PROVIDERS[select.value].name + ".");
     } catch (error) {
-      setStatus("Error saving provider preference");
+      setStatus("AI provider preference could not be saved.", "error");
     }
   });
 }
@@ -119,7 +119,7 @@ function saveGuidedAnswer(step, original, expanded, providerName) {
   const project = getActiveProject();
   const content = expanded.trim();
   if (!project || !content) {
-    setStatus("Error: no generated response to save");
+    setStatus("The AI did not return story text. Try generating again.", "error");
     return;
   }
   if (step === 1) project.seedIdea = original.trim();
@@ -169,12 +169,13 @@ async function generateGuidedStep(step) {
     const result = await callAI(config.agent, config.instruction + original);
     saveGuidedAnswer(step, original, result.text, result.providerName);
   } catch (error) {
-    setStatus(error.message || "Error: guided generation failed");
+    console.error("Guided story generation failed.", error);
+    setStatus(friendlyErrorMessage(error, "guided"), "error");
   } finally {
     guidedGenerating = false;
     button.disabled = false;
-    button.textContent = step === 1 ? "Generate story foundation" :
-      step === 2 ? "Generate character profile" : "Generate main conflict";
+    button.textContent = step === 1 ? "✦ Generate story foundation" :
+      step === 2 ? "✦ Generate character profile" : "✦ Generate main conflict";
   }
 }
 
@@ -236,6 +237,8 @@ function wireEvents() {
     if (!asset) return;
     asset.body = event.target.value;
     asset.updatedAt = new Date().toISOString();
+    document.getElementById("convertToComicBtn").hidden =
+      !isScriptAsset(asset, getActiveAssetSection());
     scheduleSave();
   });
   document.getElementById("deleteAssetBtn").addEventListener("click", () => {
@@ -258,6 +261,24 @@ function wireEvents() {
   document.getElementById("formatChatLogBtn").addEventListener("click", renderChatLogPreview);
   document.getElementById("guidedModeBtn").addEventListener("click", () => setAppMode("guided", true));
   document.getElementById("proModeBtn").addEventListener("click", () => setAppMode("pro", true));
+  document.getElementById("helpFocusBtn").addEventListener("click", openWelcomeDialog);
+  document.getElementById("dismissWelcomeBtn").addEventListener("click", () => {
+    document.getElementById("welcomeDialog").close();
+  });
+  document.getElementById("clanForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const theme = document.getElementById("clanThemeInput").value.trim();
+    if (!theme) {
+      document.getElementById("clanThemeInput").focus();
+      return;
+    }
+    document.getElementById("clanDialog").close();
+    generateClanFaction(theme);
+  });
+  document.getElementById("cancelClanBtn").addEventListener("click", () => {
+    document.getElementById("clanDialog").close();
+  });
+  document.getElementById("convertToComicBtn").addEventListener("click", convertActiveScriptToStoryboard);
   for (const button of document.querySelectorAll("[data-workspace-panel]")) {
     button.addEventListener("click", () => setWorkspacePanel(button.dataset.workspacePanel));
   }
@@ -280,7 +301,7 @@ function wireEvents() {
         input.value = localStorage.getItem("sa_key_" + input.dataset.keyProvider) || "";
       }
     } catch (error) {
-      setStatus("Error loading provider API keys");
+      setStatus("Provider settings could not be opened. Check browser storage and try again.", "error");
       return;
     }
     document.getElementById("settingsDialog").showModal();
@@ -300,7 +321,7 @@ function wireEvents() {
       document.getElementById("settingsDialog").close();
       setStatus("Provider API keys saved in this browser.");
     } catch (error) {
-      setStatus("Error saving provider API keys");
+      setStatus("Provider keys could not be saved. Check browser storage and try again.", "error");
     }
   });
   document.getElementById("sendBtn").addEventListener("click", sendChat);
@@ -318,9 +339,29 @@ function wireEvents() {
     const agent = AGENTS[selectedAgentId];
     const prompt = agent.system + "\n\nSTORY BIBLE CONTEXT:\n" + buildContext(selectedAgentId, message) +
       "\n\nUSER:\n" + message;
-    await manualCopy(prompt);
-    setStatus("Prompt copied");
+    try {
+      await manualCopy(prompt);
+      setStatus("Prompt copied.");
+    } catch (error) {
+      console.error("Prompt copy failed.", error);
+      setStatus("The prompt could not be copied. Select the text and copy it manually.", "error");
+    }
   });
+}
+
+function openWelcomeDialog() {
+  const dialog = document.getElementById("welcomeDialog");
+  if (!dialog.open) dialog.showModal();
+}
+
+function showWelcomeOnStartup() {
+  try {
+    if (localStorage.getItem("sa_welcome_seen") === "true") return;
+    localStorage.setItem("sa_welcome_seen", "true");
+  } catch (error) {
+    setStatus("The welcome guide will appear again next time because browser storage is unavailable.", "error");
+  }
+  openWelcomeDialog();
 }
 
 function bootApp() {
@@ -332,6 +373,7 @@ function bootApp() {
   setWorkspacePanel(getActiveAsset() ? "editor" : "library");
   document.getElementById("guidedIdea").value = getActiveProject().seedIdea || "";
   updateMemoryStatus();
+  showWelcomeOnStartup();
   const overlay = document.getElementById("bootOverlay");
   setTimeout(() => overlay.remove(), 1000);
 }

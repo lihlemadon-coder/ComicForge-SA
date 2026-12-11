@@ -3,6 +3,7 @@ const SECTION_NAMES = {
   world: "World",
   characters: "Characters",
   episodes: "Episodes",
+  storyboards: "Storyboards",
   fights: "Fights",
   chatLogs: "Chat Logs"
 };
@@ -11,6 +12,9 @@ let saveTimer = null;
 let selectedAgentId = "characterForge";
 const chatMessages = [];
 let chatThinking = false;
+let clanGenerating = false;
+let storyboardGenerating = false;
+const imageGenerating = new Set();
 
 function setWorkspacePanel(panel) {
   const allowedPanels = ["library", "editor", "assistant"];
@@ -22,19 +26,56 @@ function setWorkspacePanel(panel) {
   }
 }
 
-function setStatus(message) {
+function setStatus(message, type) {
   const bar = document.getElementById("statusBar");
   const guidedStatus = document.getElementById("guidedStatus");
   const indicator = document.getElementById("systemIndicator");
   const statusLabel = document.getElementById("systemStatusLabel");
+  const isError = type === "error" || /^Error\b/.test(message);
   if (bar) bar.textContent = message;
   if (guidedStatus) guidedStatus.textContent = message;
+  if (bar) bar.classList.toggle("error", isError);
+  if (guidedStatus) guidedStatus.classList.toggle("error", isError);
   if (indicator && statusLabel) {
     const thinking = message === "Thinking..." || message === "Thinking";
     indicator.classList.toggle("thinking", thinking);
-    indicator.classList.toggle("ready", !thinking);
-    statusLabel.textContent = thinking ? "Thinking..." : "System Ready";
+    indicator.classList.toggle("error", isError);
+    indicator.classList.toggle("ready", !thinking && !isError);
+    statusLabel.textContent = thinking ? "Thinking..." : isError ? "Needs attention" : "System Ready";
   }
+}
+
+function friendlyErrorMessage(error, feature) {
+  const message = error && typeof error.message === "string" ? error.message : "";
+  const code = error && (error.errorCode || error.code);
+  const missingKey = message.match(/Please add your API key for (.+) in Settings/i);
+  if (missingKey) return "Add your " + missingKey[1] + " API key in Settings, then try again.";
+  if (code === "moderation_flagged") return "Puter could not use that image prompt. Try a different visual description.";
+  if (code === "insufficient_funds") return "Puter needs available image-generation usage before it can draw this panel.";
+  if (/HTTP 401|HTTP 403/i.test(message)) return "The selected provider rejected its credentials. Check Settings and try again.";
+  if (/HTTP 429/i.test(message)) return "The selected provider is busy. Wait a little, then try again.";
+  if (/Puter could not load|Puter is unavailable/i.test(message)) return "Puter did not load. Check your internet connection and try again.";
+  if (/expected format|valid JSON|six panels/i.test(message)) return "The AI reply was incomplete. Try generating again with a more specific request.";
+  if (feature === "image") return "Puter could not draw this panel. Check your connection and try again.";
+  if (feature === "clan") return "The clan could not be generated. Check your AI provider and try again.";
+  if (feature === "storyboard") return "The script could not be converted. Check your AI provider and try again.";
+  return "The AI could not complete this request. Check your provider settings or try again.";
+}
+
+function parseStructuredReply(text) {
+  const source = String(text || "").trim();
+  const start = source.indexOf("{");
+  const end = source.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("The AI reply did not contain valid JSON.");
+  try {
+    return JSON.parse(source.slice(start, end + 1));
+  } catch (error) {
+    throw new Error("The AI reply did not contain valid JSON.");
+  }
+}
+
+function isNonEmptyText(value) {
+  return typeof value === "string" && value.trim().length > 0;
 }
 
 function slug(value) {
@@ -74,6 +115,7 @@ function renderAssetTree() {
     const add = document.createElement("button");
     add.textContent = "+";
     add.title = "Add " + SECTION_NAMES[section];
+    add.setAttribute("aria-label", "Add " + SECTION_NAMES[section] + " asset");
     add.addEventListener("click", () => {
       addAsset(section);
       renderAll();
@@ -82,6 +124,16 @@ function renderAssetTree() {
     });
     header.appendChild(add);
     sectionDiv.appendChild(header);
+    if (section === "characters") {
+      const generateClan = document.createElement("button");
+      generateClan.type = "button";
+      generateClan.className = "section-create-btn";
+      generateClan.textContent = clanGenerating ? "Generating clan..." : "✦ Generate Clan / Faction";
+      generateClan.title = "Create clan lore in World and three linked character profiles";
+      generateClan.disabled = clanGenerating;
+      generateClan.addEventListener("click", openClanDialog);
+      sectionDiv.appendChild(generateClan);
+    }
     for (const asset of project.assets[section]) {
       const row = document.createElement("button");
       row.className = "asset-row" + (asset.id === state.activeAssetId ? " active" : "");
@@ -102,17 +154,43 @@ function renderEditor() {
   const asset = getActiveAsset();
   const section = getActiveAssetSection();
   const help = document.getElementById("editorHelp");
+  const storyboardContainer = document.getElementById("storyboardContainer");
+  const isStoryboard = section === "storyboards";
+  const convertButton = document.getElementById("convertToComicBtn");
+  const isScript = isScriptAsset(asset, section);
   document.getElementById("assetTitle").value = asset ? asset.title : "";
   document.getElementById("assetBody").value = asset ? asset.body : "";
+  document.getElementById("assetBody").hidden = isStoryboard;
+  storyboardContainer.hidden = !isStoryboard;
+  convertButton.hidden = !isScript;
+  convertButton.disabled = storyboardGenerating;
   document.getElementById("assetBody").placeholder = asset ? "Write or paste story material..." : "Select or add an asset.";
-  help.textContent = asset
+  help.textContent = isStoryboard
+    ? "Six-panel storyboard for " + parseStoryboardTitle(asset) + ". Draw any panel with Puter."
+    : asset
     ? "Editing " + SECTION_NAMES[section] + ". Changes autosave. Ask an agent on the right to draft text, then add its reply here."
     : "Select an asset on the left, or use a section’s + button. Ask an agent on the right to draft content for you.";
   document.getElementById("deleteAssetBtn").disabled = !asset;
-  document.getElementById("downloadMdBtn").disabled = !asset;
+  document.getElementById("downloadMdBtn").disabled = !asset || isStoryboard;
   document.getElementById("relBtn").disabled = !asset || section !== "characters";
   document.getElementById("formatChatLogBtn").disabled = !asset || section !== "chatLogs";
   document.getElementById("transcriptPreview").hidden = true;
+  if (isStoryboard) renderComicStoryboard(asset, storyboardContainer);
+  else storyboardContainer.replaceChildren();
+}
+
+function isScriptAsset(asset, section) {
+  return Boolean(asset && section === "episodes" &&
+    /(^|\n)\s*(?:INT\.|EXT\.|INT\/EXT\.|FADE IN\b|FADE OUT\b|SCENE\s+\d+\b)/im.test(asset.body));
+}
+
+function parseStoryboardTitle(asset) {
+  try {
+    const data = JSON.parse(asset.body);
+    return data.sourceTitle || "your script";
+  } catch (error) {
+    return "your script";
+  }
 }
 
 function getActiveAssetSection() {
@@ -216,9 +294,11 @@ async function sendChat() {
     setStatus("Answered via " + result.providerName);
   } catch (error) {
     chatThinking = false;
-    chatMessages.push({ role: "error", text: error.message || "AI request failed." });
+    console.error("Chat request failed.", error);
+    const message = friendlyErrorMessage(error, "chat");
+    chatMessages.push({ role: "error", text: message });
     renderChat();
-    setStatus(error.message || "Error: AI request failed");
+    setStatus(message, "error");
   }
 }
 
@@ -263,4 +343,297 @@ function renderChatLogPreview() {
     preview.appendChild(row);
   }
   preview.hidden = false;
+}
+
+function openClanDialog() {
+  const dialog = document.getElementById("clanDialog");
+  document.getElementById("clanForm").reset();
+  dialog.showModal();
+  document.getElementById("clanThemeInput").focus();
+}
+
+function validateClanReply(reply, project) {
+  const clan = reply && reply.clan;
+  const members = reply && reply.characters;
+  const requiredClanFields = ["name", "summary", "attire", "architecture", "coreValues", "customs", "tension"];
+  if (!clan || requiredClanFields.some(field => !isNonEmptyText(clan[field]))) {
+    throw new Error("The clan reply was not in the expected format.");
+  }
+  if (!Array.isArray(members) || members.length !== 3 ||
+      members.some(member => !member || !isNonEmptyText(member.name) ||
+        !isNonEmptyText(member.archetype) || !isNonEmptyText(member.profile))) {
+    throw new Error("The clan reply was not in the expected format.");
+  }
+  const existingNames = project.assets.characters.map(asset => asset.title.trim().toLowerCase());
+  const generatedNames = members.map(member => member.name.trim().toLowerCase());
+  if (new Set(generatedNames).size !== 3 || generatedNames.some(name => existingNames.includes(name))) {
+    throw new Error("The clan reply needs three unique character names.");
+  }
+  return { clan, members };
+}
+
+async function generateClanFaction(theme) {
+  if (clanGenerating) return;
+  const project = getActiveProject();
+  if (!project || !theme.trim()) {
+    setStatus("Enter a clan name or theme before generating.", "error");
+    return;
+  }
+
+  clanGenerating = true;
+  renderAssetTree();
+  setStatus("Creating clan lore and three character profiles...");
+  const existingNames = project.assets.characters.map(asset => asset.title).join(", ") || "none";
+  const prompt = [
+    "Create a distinctive clan or faction and exactly three archetype characters who belong to it.",
+    "Return only a JSON object with this shape:",
+    '{"clan":{"name":"...","summary":"...","attire":"...","architecture":"...","coreValues":"...","customs":"...","tension":"..."},"characters":[{"name":"...","archetype":"...","profile":"..."}]}',
+    "Write useful, specific Markdown-free plain text in each value. The three names must be distinct and must not match existing characters.",
+    "Do not include REL lines; the app adds links between all three members.",
+    "Name or theme: " + theme.trim(),
+    "Existing character names to avoid: " + existingNames
+  ].join("\n\n");
+
+  try {
+    const result = await callAI("worldSmith", prompt);
+    const generated = validateClanReply(parseStructuredReply(result.text), project);
+    const clan = generated.clan;
+    const memberNames = generated.members.map(member => member.name.trim());
+    const worldBody = [
+      "## " + clan.name,
+      clan.summary,
+      "### Attire\n" + clan.attire,
+      "### Architecture\n" + clan.architecture,
+      "### Core values\n" + clan.coreValues,
+      "### Customs\n" + clan.customs,
+      "### Internal tension\n" + clan.tension,
+      "### Founding members\n" + memberNames.map(name => "- " + name).join("\n")
+    ].join("\n\n");
+    const worldAsset = {
+      id: uid("asset"),
+      title: clan.name.trim(),
+      body: worldBody,
+      updatedAt: new Date().toISOString()
+    };
+    const characterAssets = generated.members.map(member => {
+      const name = member.name.trim();
+      const links = memberNames.filter(other => other !== name)
+        .map(other => "REL: " + other + " | ally").join("\n");
+      return {
+        id: uid("asset"),
+        title: name,
+        body: "## " + name + " — " + member.archetype.trim() + "\n\n" +
+          member.profile.trim() + "\n\nFaction: " + clan.name.trim() + "\n\n" + links,
+        updatedAt: new Date().toISOString()
+      };
+    });
+    project.assets.world.push(worldAsset);
+    project.assets.characters.push(...characterAssets);
+    state.activeAssetId = worldAsset.id;
+    const saved = saveState();
+    renderAll();
+    setWorkspacePanel("editor");
+    if (saved) setStatus("Added " + clan.name.trim() + " to World and linked three characters.");
+    else setStatus("Clan and characters were created, but browser storage is full. Export a backup.", "error");
+  } catch (error) {
+    console.error("Clan generation failed.", error);
+    setStatus(friendlyErrorMessage(error, "clan"), "error");
+  } finally {
+    clanGenerating = false;
+    renderAssetTree();
+  }
+}
+
+function parseStoryboardBody(asset) {
+  try {
+    const data = JSON.parse(asset.body);
+    if (!data || !isNonEmptyText(data.sourceTitle) || !Array.isArray(data.panels) || data.panels.length !== 6 ||
+        data.panels.some(panel => !panel || !isNonEmptyText(panel.visualDescription) ||
+          !isNonEmptyText(panel.imagePrompt) || typeof panel.dialogue !== "string")) return null;
+    return data;
+  } catch (error) {
+    return null;
+  }
+}
+
+function appendStoryboardText(panel, label, value, className) {
+  const block = document.createElement("div");
+  block.className = className || "storyboard-copy";
+  const heading = document.createElement("strong");
+  heading.textContent = label;
+  const text = document.createElement("p");
+  text.textContent = value || "No dialogue in this panel.";
+  block.append(heading, text);
+  panel.appendChild(block);
+}
+
+function isSafeStoryboardImageSource(source) {
+  return typeof source === "string" &&
+    (/^https?:\/\//i.test(source) || /^data:image\/(?:png|jpe?g|webp|gif);base64,/i.test(source));
+}
+
+function renderComicStoryboard(asset, container) {
+  const storyboard = parseStoryboardBody(asset);
+  container.replaceChildren();
+  if (!storyboard) {
+    container.textContent = "This storyboard is incomplete. Convert the script again to create six panels.";
+    return;
+  }
+  const heading = document.createElement("h2");
+  heading.className = "storyboard-title";
+  heading.textContent = storyboard.sourceTitle + " — Comic Storyboard";
+  container.appendChild(heading);
+  const grid = document.createElement("div");
+  grid.className = "storyboard-grid";
+  storyboard.panels.forEach((panelData, index) => {
+    const card = document.createElement("article");
+    card.className = "storyboard-panel";
+    const title = document.createElement("h3");
+    title.textContent = "Panel " + (index + 1);
+    card.appendChild(title);
+    const imageSource = panelData.imageSrc;
+    if (isSafeStoryboardImageSource(imageSource)) {
+      const image = document.createElement("img");
+      image.className = "storyboard-image";
+      image.src = imageSource;
+      image.alt = panelData.visualDescription || "Generated comic panel " + (index + 1);
+      image.loading = "lazy";
+      card.appendChild(image);
+    } else {
+      const placeholder = document.createElement("div");
+      placeholder.className = "storyboard-image-placeholder";
+      placeholder.textContent = "Your panel image will appear here";
+      card.appendChild(placeholder);
+    }
+    appendStoryboardText(card, "Visual", panelData.visualDescription);
+    appendStoryboardText(card, "Dialogue", panelData.dialogue || "");
+    const drawButton = document.createElement("button");
+    drawButton.type = "button";
+    drawButton.className = "primary draw-panel-btn";
+    drawButton.textContent = imageGenerating.has(asset.id + ":" + index) ? "Drawing..." : "✦ Draw Panel";
+    drawButton.title = "Generate this image with Puter.js; provider usage may apply";
+    drawButton.disabled = imageGenerating.has(asset.id + ":" + index);
+    drawButton.addEventListener("click", () => drawStoryboardPanel(asset.id, index));
+    card.appendChild(drawButton);
+    grid.appendChild(card);
+  });
+  container.appendChild(grid);
+}
+
+function findProjectAsset(project, assetId) {
+  for (const section of Object.keys(project.assets)) {
+    const asset = project.assets[section].find(item => item.id === assetId);
+    if (asset) return asset;
+  }
+  return null;
+}
+
+function validateStoryboardReply(reply) {
+  if (!reply || !Array.isArray(reply.panels) || reply.panels.length !== 6) {
+    throw new Error("The storyboard reply must contain exactly six panels.");
+  }
+  return reply.panels.map(panel => {
+    if (!panel || !isNonEmptyText(panel.visualDescription) || !isNonEmptyText(panel.imagePrompt) ||
+        (typeof panel.dialogue !== "string" && !isNonEmptyText(panel.dialogue))) {
+      throw new Error("The storyboard reply was not in the expected format.");
+    }
+    return {
+      visualDescription: panel.visualDescription.trim(),
+      dialogue: panel.dialogue.trim(),
+      imagePrompt: panel.imagePrompt.trim(),
+      imageSrc: ""
+    };
+  });
+}
+
+async function convertActiveScriptToStoryboard() {
+  if (storyboardGenerating) return;
+  const source = getActiveAsset();
+  const project = getActiveProject();
+  if (!project || !isScriptAsset(source, getActiveAssetSection())) {
+    setStatus("Select a screenplay in Episodes before converting it.", "error");
+    return;
+  }
+  storyboardGenerating = true;
+  renderEditor();
+  setStatus("Breaking the script into six comic panels...");
+  const prompt = [
+    "Convert this screenplay into exactly six sequential comic panels.",
+    "Return only a JSON object with this shape:",
+    '{"panels":[{"visualDescription":"...","dialogue":"...","imagePrompt":"..."}]}',
+    "Each panel needs a concise composition and a vivid standalone image prompt. Keep spoken dialogue faithful to the script. Use an empty string when a panel has no dialogue.",
+    "Screenplay title: " + source.title,
+    "Screenplay:\n" + source.body.slice(0, 18000)
+  ].join("\n\n");
+
+  try {
+    const result = await callAI("scriptWriter", prompt);
+    const panels = validateStoryboardReply(parseStructuredReply(result.text));
+    const storyboard = {
+      sourceTitle: source.title,
+      panels
+    };
+    const asset = {
+      id: uid("asset"),
+      title: source.title + " Comic Storyboard",
+      body: JSON.stringify(storyboard, null, 2),
+      updatedAt: new Date().toISOString()
+    };
+    project.assets.storyboards.push(asset);
+    state.activeAssetId = asset.id;
+    const saved = saveState();
+    renderAll();
+    setWorkspacePanel("editor");
+    if (saved) setStatus("Created a six-panel storyboard from " + source.title + ".");
+    else setStatus("Storyboard created, but browser storage is full. Export a backup.", "error");
+  } catch (error) {
+    console.error("Storyboard conversion failed.", error);
+    setStatus(friendlyErrorMessage(error, "storyboard"), "error");
+  } finally {
+    storyboardGenerating = false;
+    renderEditor();
+  }
+}
+
+async function drawStoryboardPanel(assetId, panelIndex) {
+  const project = getActiveProject();
+  const asset = project && findProjectAsset(project, assetId);
+  const storyboard = asset && parseStoryboardBody(asset);
+  if (!asset || !storyboard || !storyboard.panels[panelIndex]) {
+    setStatus("This panel is no longer available. Reopen the storyboard and try again.", "error");
+    return;
+  }
+  const key = asset.id + ":" + panelIndex;
+  if (imageGenerating.has(key)) return;
+  if (!window.puter || !window.puter.ai || typeof window.puter.ai.txt2img !== "function") {
+    setStatus("Puter image generation is unavailable. Check your internet connection and reload.", "error");
+    return;
+  }
+
+  imageGenerating.add(key);
+  if (state.activeAssetId === asset.id) renderAll();
+  setStatus("Drawing panel " + (panelIndex + 1) + " with Puter...");
+  try {
+    const image = await window.puter.ai.txt2img(storyboard.panels[panelIndex].imagePrompt, {
+      aspect_ratio: "3:4"
+    });
+    const imageSource = image && typeof image.src === "string" ? image.src :
+      typeof image === "string" ? image : "";
+    if (!isSafeStoryboardImageSource(imageSource)) {
+      throw new Error("Puter returned an unsupported image.");
+    }
+    storyboard.panels[panelIndex].imageSrc = imageSource;
+    asset.body = JSON.stringify(storyboard, null, 2);
+    asset.updatedAt = new Date().toISOString();
+    const saved = saveState();
+    if (state.activeAssetId === asset.id) renderAll();
+    if (saved) setStatus("Panel " + (panelIndex + 1) + " image generated and saved.");
+    else setStatus("Panel image is ready, but browser storage is full. Export a backup.", "error");
+  } catch (error) {
+    console.error("Panel image generation failed.", error);
+    setStatus(friendlyErrorMessage(error, "image"), "error");
+  } finally {
+    imageGenerating.delete(key);
+    if (state.activeAssetId === asset.id) renderAll();
+  }
 }
