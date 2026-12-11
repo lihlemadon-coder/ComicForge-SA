@@ -40,6 +40,7 @@ function setAppMode(mode, persist) {
   appMode = mode === "pro" ? "pro" : "guided";
   document.body.dataset.mode = appMode;
   document.getElementById("appShell").setAttribute("aria-hidden", String(appMode !== "pro"));
+  document.getElementById("mobileWorkspaceNav").setAttribute("aria-hidden", String(appMode !== "pro"));
   document.getElementById("guidedApp").hidden = appMode !== "guided";
   document.getElementById("guidedModeBtn").setAttribute("aria-pressed", String(appMode === "guided"));
   document.getElementById("proModeBtn").setAttribute("aria-pressed", String(appMode === "pro"));
@@ -185,6 +186,7 @@ function enterProWorkspace() {
   state.activeAssetId = storyBibleAsset.id;
   saveState();
   renderAll();
+  setWorkspacePanel("editor");
   setAppMode("pro", true);
   setStatus("Workspace ready.");
 }
@@ -256,6 +258,9 @@ function wireEvents() {
   document.getElementById("formatChatLogBtn").addEventListener("click", renderChatLogPreview);
   document.getElementById("guidedModeBtn").addEventListener("click", () => setAppMode("guided", true));
   document.getElementById("proModeBtn").addEventListener("click", () => setAppMode("pro", true));
+  for (const button of document.querySelectorAll("[data-workspace-panel]")) {
+    button.addEventListener("click", () => setWorkspacePanel(button.dataset.workspacePanel));
+  }
   document.getElementById("generateStep1").addEventListener("click", () => generateGuidedStep(1));
   document.getElementById("generateStep2").addEventListener("click", () => generateGuidedStep(2));
   document.getElementById("generateStep3").addEventListener("click", () => generateGuidedStep(3));
@@ -324,6 +329,7 @@ function bootApp() {
   initializeProviderPreference();
   renderAll();
   setAppMode(readModePreference(), false);
+  setWorkspacePanel(getActiveAsset() ? "editor" : "library");
   document.getElementById("guidedIdea").value = getActiveProject().seedIdea || "";
   updateMemoryStatus();
   const overlay = document.getElementById("bootOverlay");

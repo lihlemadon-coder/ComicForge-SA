@@ -12,6 +12,16 @@ let selectedAgentId = "characterForge";
 const chatMessages = [];
 let chatThinking = false;
 
+function setWorkspacePanel(panel) {
+  const allowedPanels = ["library", "editor", "assistant"];
+  if (!allowedPanels.includes(panel)) return;
+  const shell = document.getElementById("appShell");
+  shell.dataset.workspacePanel = panel;
+  for (const button of document.querySelectorAll("[data-workspace-panel]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.workspacePanel === panel));
+  }
+}
+
 function setStatus(message) {
   const bar = document.getElementById("statusBar");
   const guidedStatus = document.getElementById("guidedStatus");
@@ -67,6 +77,7 @@ function renderAssetTree() {
     add.addEventListener("click", () => {
       addAsset(section);
       renderAll();
+      setWorkspacePanel("editor");
       setStatus("Saved");
     });
     header.appendChild(add);
@@ -79,6 +90,7 @@ function renderAssetTree() {
         state.activeAssetId = asset.id;
         saveState();
         renderAll();
+        setWorkspacePanel("editor");
       });
       sectionDiv.appendChild(row);
     }
@@ -181,6 +193,7 @@ function insertReply(text) {
   asset.updatedAt = new Date().toISOString();
   saveState();
   renderAll();
+  setWorkspacePanel("editor");
   setStatus("Saved");
 }
 
