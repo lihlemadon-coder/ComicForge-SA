@@ -3,7 +3,7 @@ name: Deploy Story Architect to GitHub Pages
 on:
   push:
     branches:
-      - feature/multi-provider-ai
+      - main
     paths:
       - ".github/workflows/story-architect-pages.yml"
       - "vs/story-architect/**"
