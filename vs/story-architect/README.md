@@ -1,6 +1,6 @@
 # Story Architect
 
-The cinematic anime introduction is `home.html`; choose **Enter the Story Architect** to open the app in `index.html`.
+The interactive anime introduction in `home.html` follows a Zulu warrior scene as the cursor moves from top to bottom. Drop `warrior_front.png`, `warrior_side.png`, `warrior_back.png`, and `savannah_bg.jpg` into `assets/`; each missing image has a labeled fallback. Choose **Enter the studio** to open `index.html`.
 
 The first visit opens a short **Current State** guide; use **Help / Focus** in the header to reopen it. The app includes Guided setup, the Story Bible and asset library, seven specialist agents, configurable AI providers, relationship maps, project JSON backup/import, Markdown export, Clan / Faction generation, and six-panel comic storyboards with in-app Puter image generation.
 
