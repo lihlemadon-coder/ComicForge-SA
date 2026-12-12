@@ -1,668 +1,149 @@
-\# Story Architect — Project Specification (Credit-Optimized Edition)
+# Story Architect: Current Product Specification
 
-Version: 2.0
+**Status:** Current-state specification
+**Product:** Story Architect, part of ComicForge SA
+**Implementation:** Static multi-page website using HTML, CSS, and vanilla JavaScript
 
-Audience: AI coding agent in VS Code (Cline / Claude Code / Copilot / Continue)
+This document describes the app as it exists now, not the original MVP. It distinguishes working behavior from limitations and future work; it does not promise that external provider quotas or features will stay the same.
 
-Owner: The Director (human)
+## 1. Product purpose
 
+Story Architect helps a writer develop a story universe in a browser. The user can build a premise, setting, cast, episodes, scene packets, fights, chat logs, and six-panel storyboards; ask specialist AI agents for drafts; inspect relationships and dependencies; and save or export a project.
 
+The app is intended to remain a no-build, static website. Project state is stored in the user's browser, not in an app-owned server or database.
 
-================================================================
+## 2. Current experience
 
-SECTION 0 — AGENT OPERATING RULES (READ FIRST, NON-NEGOTIABLE)
+### Main workspace (`story-architect/index.html`)
 
-================================================================
+- **Beginner (Guided):** three-step setup for idea, characters, and conflict.
+- **Quick Create:** four AI writing requests produce a story foundation, cast, conflict/opening episode, and six storyboard panel descriptions/prompts. Prompts are not image files.
+- **Pro (Workspace):** project and asset editing, chat with agents, export/import, relationship map, comic conversion, scene-packet creation, connected-asset regeneration, and project review.
+- **Project Health:** opens a read-only dependency graph and story-health checks.
+- **Image Studio:** opens a separate page for prompt editing, external-tool prompt copy, image import, and optional Puter image generation.
+- The workspace includes responsive phone navigation, autosave, an approval-queue mode for some agent updates, and project JSON / Markdown downloads.
 
+### Cinematic introduction (`story-architect/home.html`)
 
+- The homepage is a pinned, scroll-driven scene; vertical pointer movement can also scrub the same 0–100% timeline.
+- It reveals a short terminal initialization line, then a savannah, a warrior front/profile/rear sequence, a moonlit ending, and the active project's title (falling back to “Story Architect”).
+- Its visuals use the local cel-shaded savannah SVG, layered parallax, CSS polygon wipes, a perspective orbit, and a canvas particle field. The requested `savannah_bg.jpg` is not present. The character poses are the transparent CC0 SVGs so their silhouettes can be masked without opaque photo backgrounds.
+- The scene respects `prefers-reduced-motion`; the timeline settles and particles stop moving at the final frame. Icon-only links remain available for entering the app and resetting the scene.
 
-You are building a browser-based AI story development tool. Credits are
+### Assets and project data
 
-limited. Obey these rules exactly.
+Projects contain a title, premise (`seedIdea`), timestamps, and assets grouped into:
 
+- Story Bible
+- World
+- Characters
+- Episodes
+- Scene Packets
+- Storyboards
+- Fights
+- Chat Logs
 
+Projects also store agent chat history, project images, continuity findings/reviews, and pending changes. Storyboard panel image data is stored in the storyboard asset body.
 
-CREDIT RULES:
+The storage key is `storyarchitect.v1`. The state schema has `version: 1`; project JSON export/import is the portable backup route. Data is local to the browser profile and is not synced between devices.
 
-\- Do NOT ask clarifying questions. Every decision is pre-answered in this
+### Agents
 
-&#x20; document. If you hit an ambiguity, pick the simpler option and note it in
+The six agents are World Smith, Character Forge, Plot Architect, Script Writer, Fight Choreographer, and Reviewer. Script Writer can synchronize detected named characters, setting notes, episodes, and storyboard plans into project assets. Agent changes may be auto-saved or queued for review, depending on the selected update mode.
 
-&#x20; your final report. Never stall.
+### Text AI providers
 
-\- Do NOT request approval mid-session. Build the entire session's scope in
+The provider selector offers Puter, Groq, OpenRouter, Mistral, and Aion Labs. The four API-key providers require user-supplied keys. Keys are stored in browser localStorage without encryption and sent directly from the browser to the chosen provider. Model names, availability, pricing, and free quotas are controlled by providers and can change.
 
-&#x20; one pass, then stop.
+Puter is also used for in-app image generation. Text provider selection does not change the Image Studio image provider.
 
-\- Write COMPLETE files in one shot. Never edit line-by-line. Never re-read a
+## 3. Image and video workflow
 
-&#x20; file you just wrote unless you must fix a syntax error.
+### What Quick Create does and does not do
 
-\- Do NOT improve beyond the session scope. Stop when the session's checklist
+Quick Create uses four AI writing requests to build the text story and six image prompts. It does not generate six images. By default, the user can open Image Studio on the first panel prompt, copy that prompt to an external tool, download a result, and import the image.
 
-&#x20; is satisfied. Leftover polish belongs to the next session or to the user.
+An unchecked-by-default consent checkbox can request Puter to generate panel 1 after the writing run is saved. Puter is a user-pays service and generation may incur costs. Image Studio and the storyboard's **Draw Panel** control also require an explicit confirmation before requesting Puter generation.
 
-\- Do NOT write tests, CI, or build scripts.
+### Image Studio
 
-\- Keep total code under \~1500 lines across all files. Readability over
+- Copies the edited prompt for use in another service.
+- Imports JPEG, PNG, or WebP still images; the browser resizes them to at most 1024 px and stores a compressed browser-encoded image locally.
+- When a storyboard panel is selected as the source, imported or generated output is attached to that panel. Other sources save to the project image gallery.
+- Gallery images and panel image data are part of project JSON export and can consume substantial localStorage.
+- Image input is not uploaded by Story Architect. The user chooses whether to paste a prompt into an external provider.
 
-&#x20; cleverness.
+Image Studio currently supports still images only. Video generation is an external workflow; video files are not stored in the project.
 
+### Free or no-license-fee options
 
+No option below is guaranteed to remain free, be available in every region, or permit commercial use:
 
-STOP CONDITION:
+- **Hosted services with a free allowance or trial:** Microsoft Designer, Pika, and Runway. Account requirements, quotas, credits, and rights differ. Runway's listed free credits have been a one-time allowance, not a recurring quota.
+- **Public model demos:** Hugging Face Spaces/ZeroGPU demos may offer image or video generation subject to queues, daily quotas, demo availability, and the space's terms.
+- **Developer free allowances:** Cloudflare Workers AI has had a daily free allocation, but using it needs an account and a Worker/API layer; it is not directly integrated into this static app.
+- **Open-weight local models:** examples include FLUX.1 Schnell for images and Wan or LTX-Video for video. “No per-generation fee” still requires capable hardware, storage, power, setup, and license review. The currently reported PC (4 GB RAM and Intel UHD Graphics 600 with 512 MB graphics memory) is not a practical local diffusion/video workstation.
+- **Puter:** available in-app, but its user-pays model means it is not treated as a guaranteed free option.
 
-\- End each session with a short report (format in Section 12) and stop.
+See [`story-architect/MEDIA_GENERATION.md`](story-architect/MEDIA_GENERATION.md) for links and practical caveats. Provider plans and licensing terms must be rechecked at the time of use.
 
+## 4. Technical and operational constraints
 
+- Plain HTML, CSS, and vanilla JavaScript; no framework, build step, or project backend.
+- Main workspace scripts load in this order: `state.js`, `agents.js`, `ai.js`, `ui.js`, `map.js`, `export.js`, `app.js`.
+- Image Studio and Project Health load `state.js` followed by their page-specific scripts.
+- The site can be opened as static HTML, but Puter authentication/AI features require a supported HTTP/HTTPS origin. Direct `file://` use does not support Puter sign-in.
+- AI features need internet access. API-key providers may also require user configuration and may charge according to their terms.
+- Browser storage is subject to quota, browser cleanup, and device/profile boundaries. Export JSON backups regularly, especially before importing large images or making extensive edits.
+- Imported images are resized to reduce storage usage; they are not an archival/original-resolution media library.
+- External providers receive prompts and any content submitted to them. Review their privacy terms before sending unpublished or sensitive story material.
+- A free generation plan does not by itself establish commercial publication rights. Verify the provider, model, input-content, output, attribution, and plan terms before monetizing or publishing.
 
-TECHNICAL RULES (never violate):
+## 5. Project Health dependency graph
 
-\- Only HTML, CSS, and vanilla JavaScript (ES6+).
+Project Health reads the current project and draws:
 
-\- No React, Vue, Svelte, Next.js, TypeScript, Tailwind, or any framework.
+- **Solid edges:** generated/source dependencies and storyboards' source episodes.
+- **Dashed colored edges:** character relationships parsed from `REL: Name | family`, `ally`, `enemy`, or `mentor` lines.
+- **Warnings:** missing story components, unresolved source links, duplicate/missing graph IDs, cycles, truncated graphs, stale dependents, incomplete panels, and continuity findings.
 
-\- No npm, no build step, no package.json, no node\_modules.
+The graph uses a cycle-safe topological traversal for dependency depth and limits its rendered asset nodes to 100. Truncation is reported; the graph is advisory and does not edit project data. Deep continuity review is a separate, on-demand AI request and saves its report into the project.
 
-\- No backend, no server, no database, no cloud functions.
+## 6. Important limitations and known risks
 
-\- Persistence = localStorage under key "storyarchitect.v1".
+1. **Browser-only persistence:** there is no account, cloud sync, or cross-device recovery. Losing browser data without a JSON backup can lose the project.
+2. **Provider cost and changes:** free quotas, model names, access, and prices can change without notice. Puter image generation may incur costs even after user consent.
+3. **Storage size:** project JSON/localStorage is not suited to many large images or videos. Import currently compresses still images to reduce, not eliminate, quota risk.
+4. **No in-app video pipeline:** video prompts, generation, download, and project attachment are not implemented.
+5. **No automatic rights clearance:** the app cannot determine whether a generated asset is licensed for the user's intended publishing model.
+6. **Static API-key security:** browser-stored provider keys are not encrypted; use keys only on a trusted device and remove them when no longer needed.
+7. **External image variability:** output quality, watermarks, aspect ratios, and allowed content depend on each selected service.
 
-\- Third-party libs = CDN <script> tags only.
+## 7. Priority order for remaining work
 
-\- App must run by double-clicking index.html. Nothing else.
+This order prioritizes saving and protecting work before optional expansion:
 
-\- No ES modules (import/export). Plain <script> tags in load order.
+1. **Critical — Save and verify:** create a fresh backup after changes; test project save, browser refresh, JSON export/import, and storage-failure messages.
+2. **Critical — Image handoff:** test prompt copy, external result import, correct storyboard-panel attachment, and refresh persistence. Keep Puter behind clear cost consent.
+3. **Critical — Dependency integrity:** regression-check acyclic depth, direct/indirect cycles, missing links, duplicate/malformed IDs, and graph truncation.
+4. **Important — Current documentation:** keep this spec, README, and media guide consistent with the live UI and provider limitations.
+5. **Later — Publishing choices:** decide on commercial usage, backups/sync, video-file storage, and whether a backend is acceptable before designing those features.
 
-\- No code from competitor sites. Learn, don't copy.
+## 8. Decisions the Director still needs to make
 
+These are product decisions, not blockers to saving work or using the current static app:
 
+- **Publishing:** personal/non-commercial use only, or commercial publication? This determines which provider/model licenses are acceptable.
+- **Cost boundary:** should all future generation remain opt-in with per-request confirmation, or should the user configure a spend limit? The app currently has no universal way to enforce a provider spend cap.
+- **Backups and sync:** is manual JSON export sufficient, or is multi-device synchronization a future requirement? Sync would require an explicit storage/backend and privacy decision.
+- **Video workflow:** should videos remain external links/files, or should a future version attach files? Browser localStorage is unsuitable for video binaries.
+- **Provider preferences:** which providers and regions are available to the user, and is account creation acceptable?
+- **Sensitive content:** what unpublished material may be sent to a third-party AI provider, and what should stay offline?
 
-================================================================
+## 9. Definition of done for changes
 
-SECTION 1 — VISION (30 seconds)
-
-================================================================
-
-
-
-A single-page browser app where a non-writer ("the Director") collaborates
-
-with specialised AI agents to build a full story universe: world lore, power
-
-systems, characters, family trees, episodes, scripts, dialogue, chat logs,
-
-fight scenes, and a designed antagonist. All work is saved to a persistent
-
-"Story Bible" so the AI never contradicts itself.
-
-
-
-Core loop: Director types a request → app packs context from the Story Bible
-
-→ AI agent replies → Director inserts reply as an Asset → saved to
-
-localStorage.
-
-
-
-================================================================
-
-SECTION 2 — FILE STRUCTURE (fixed, do not rename)
-
-================================================================
-
-
-
-story-architect/
-
-├── index.html      # layout + CDN script tags
-
-├── style.css       # all styling, dark theme
-
-├── state.js        # state object, load/save
-
-├── agents.js       # agent roster + system prompts
-
-├── ai.js           # callAI(): Puter → Ollama → manual fallback
-
-├── ui.js           # sidebar tree, editor, chat panel rendering
-
-├── map.js          # relationship/family map (SVG)
-
-├── export.js       # export .md, .json, import .json
-
-├── app.js          # boot, event wiring, debounced autosave
-
-└── README.md       # "how to open" one-pager
-
-
-
-Load order in index.html (must be exact):
-
-&#x20; state.js → agents.js → ai.js → ui.js → map.js → export.js → app.js
-
-
-
-================================================================
-
-SECTION 3 — DATA MODEL (localStorage)
-
-================================================================
-
-
-
-{
-
-&#x20; version: 1,
-
-&#x20; projects: \[{
-
-&#x20;   id: string, title: string, seedIdea: string,
-
-&#x20;   createdAt: ISO,
-
-&#x20;   assets: {
-
-&#x20;     storyBible: \[Asset], world: \[Asset], characters: \[Asset],
-
-&#x20;     episodes: \[Asset], fights: \[Asset], chatLogs: \[Asset]
-
-&#x20;   }
-
-&#x20; }],
-
-&#x20; activeProjectId: string | null,
-
-&#x20; activeAssetId: string | null
-
-}
-
-
-
-Asset = { id, title, body (Markdown), updatedAt }
-
-
-
-Relationship lines inside a character's body:
-
-&#x20; REL: Target Name | family | ally | enemy | mentor
-
-Parsed by map.js to draw the relationship graph.
-
-
-
-================================================================
-
-SECTION 4 — AGENT ROSTER (put in agents.js)
-
-================================================================
-
-
-
-Object keyed by id. Each entry: { name, icon, system, outputHint }.
-
-
-
-worldSmith        🌍  Lore, geography, history, factions, magic/power
-
-&#x20;                     systems with hard rules and costs.
-
-characterForge    🧬  Deep profiles: name, age, role, appearance,
-
-&#x20;                     psychology, wound, want vs need, flaw, arc, voice,
-
-&#x20;                     REL lines for relationships.
-
-plotArchitect     📐  Episode breakdowns, act structure, turning points,
-
-&#x20;                     scene beats, escalating stakes, causality.
-
-scriptWriter      🎬  Screenplays: SCENE HEADINGS, present-tense action,
-
-&#x20;                     CHARACTER NAMES before dialogue. Also chat logs.
-
-fightChoreographer🥊  Spatially clear fights, cause-and-effect, power-
-
-&#x20;                     system consistency, escalating beats, consequences.
-
-enemyDesigner     👑  The antagonist: ideology, method, power set, limits,
-
-&#x20;                     personal tie to protagonist, why they think they're
-
-&#x20;                     right.
-
-reviewer          🔍  Compares new material to Story Bible context.
-
-&#x20;                     Lists contradictions, plot holes, tonal drift,
-
-&#x20;                     concrete fixes.
-
-
-
-All agents output Markdown.
-
-
-
-================================================================
-
-SECTION 5 — CONTEXT PACKING (no vector DB in V1)
-
-================================================================
-
-
-
-buildContext(agentId, userMessage) assembles, in order:
-
-&#x20; 1. Project seedIdea (\~400 tokens max, truncate tail).
-
-&#x20; 2. Current active asset body if any (\~1500 tokens max).
-
-&#x20; 3. One line per character, world asset, episode: "Title — first 60 chars".
-
-&#x20; 4. Any asset whose title or key names appear in userMessage (full body,
-
-&#x20;    up to 1500 tokens total).
-
-
-
-Hard cap: 6000 tokens total. Trim step 4 first, then step 2.
-
-
-
-Send as ONE system message (agent.system + "\\n\\nSTORY BIBLE CONTEXT:\\n" +
-
-packed) and ONE user message (userMessage). No multi-turn history in V1.
-
-
-
-================================================================
-
-SECTION 6 — AI PROVIDER (ai.js) — 3-tier fallback
-
-================================================================
-
-
-
-Tier 1 — Puter.js (primary):
-
-&#x20; Loaded via <script src="https://js.puter.com/v2/"></script>
-
-&#x20; Call pattern: await puter.ai.chat(messages, { model: 'google/gemini-2.5-flash' })
-
-&#x20; where messages is \[{role, content}, ...]. This is known to work; do not
-
-&#x20; experiment with other signatures.
-
-
-
-Tier 2 — Ollama (localhost):
-
-&#x20; fetch('http://localhost:11434/api/chat', POST,
-
-&#x20;   body: { model: 'llama3.2', messages: \[...], stream: false })
-
-&#x20; If the fetch throws, fall through to Tier 3.
-
-
-
-Tier 3 — Manual copy/paste:
-
-&#x20; Show the built prompt in a textarea with a "Copy" button, and a second
-
-&#x20; textarea where the user pastes the AI reply, then clicks "Insert".
-
-
-
-callAI(agentId, userMessage) tries tiers in order and returns {text, tier}
-
-so the UI can show which tier was used in the status bar.
-
-
-
-If Tier 1 script tag failed to load (window.puter is undefined), skip to
-
-Tier 2 silently. Do not alert() the user.
-
-
-
-================================================================
-
-SECTION 7 — UI LAYOUT (three columns, fixed widths)
-
-================================================================
-
-
-
-+----------------+--------------------------+--------------------+
-
-|  LEFT 240px    |  CENTER flex             |  RIGHT 340px       |
-
-|                |                          |                    |
-
-|  Story         |  Asset title (input)     |  Agent selector    |
-
-|  Architect     |  Asset body (textarea)   |  Chat transcript   |
-
-|                |  Toolbar:                |  Chat input        |
-
-|  + Project     |   \[Map]\[Download]\[Del]   |  \[Send]\[Copy]      |
-
-|  ⭳ JSON ⭱ Imp  |                          |  Tier indicator    |
-
-|                |  Relationship map SVG    |                    |
-
-|  Sections:     |  (collapsible)           |                    |
-
-|   Story Bible  |                          |                    |
-
-|   World        |                          |                    |
-
-|   Characters   |                          |                    |
-
-|   Episodes     |                          |                    |
-
-|   Fights       |                          |                    |
-
-|   Chat Logs    |                          |                    |
-
-+----------------+--------------------------+--------------------+
-
-
-
-PRE-DECIDED STYLE (do not ask, just use these):
-
-\- Dark theme. Background #0f1116. Panels #161a22. Lines #252c38.
-
-&#x20; Text #e6e9ef. Muted #8b95a7. Accent #5b8cff.
-
-\- Font: system-ui, 14px body, 1.5 line-height.
-
-\- Border radius 8px on buttons and panels. No shadows.
-
-\- Each section header has a small "+" button to add an asset.
-
-\- Sidebar rows: 13px, hover #1d2330, active #22304d.
-
-\- Status bar bottom of center column: Ready / Thinking / Saved / Error.
-
-\- No icon library. Unicode emoji + inline SVG only.
-
-
-
-================================================================
-
-SECTION 8 — SESSION SCOPES (build one session per request)
-
-================================================================
-
-
-
-\--- SESSION 1 — "Working App with One Agent" (build this first) ---
-
-
-
-Scope:
-
-\- All files in Section 2 except map.js (stub it: empty file, one comment).
-
-\- Full 3-column layout, dark theme, all CSS in style.css.
-
-\- Project CRUD: + Project prompts for title. Project select dropdown.
-
-\- Asset CRUD in all six sections. Rename via inline input. Delete with
-
-&#x20; confirm(). New asset auto-title "New <Section>".
-
-\- Editor textarea writes to current asset body. Autosave debounced 300 ms.
-
-\- localStorage load on boot, save on every change. Guard against quota
-
-&#x20; errors with try/catch + status bar message.
-
-\- Export project as JSON, import JSON (file input). Round-trip must work.
-
-\- ai.js: implement all 3 tiers per Section 6. Default model
-
-&#x20; google/gemini-2.5-flash for Puter. Default llama3.2 for Ollama.
-
-\- agents.js: ALL seven agents listed. Only characterForge is wired to the
-
-&#x20; chat panel this session; the other six appear in the dropdown but
-
-&#x20; clicking Send shows a status of "Not wired yet — Session 2".
-
-\- Chat panel: textarea + Send + Copy Prompt. On Send, call buildContext +
-
-&#x20; callAI with the chosen agent, append the reply as a chat bubble with an
-
-&#x20; "Insert into Asset" button that appends the reply into the current
-
-&#x20; asset's body (or creates a new asset if none active).
-
-\- Status bar shows which tier answered: "Answered via Puter" /
-
-&#x20; "Answered via Ollama" / "Manual mode".
-
-\- README.md: 10 lines, how to open index.html, what works, what doesn't.
-
-
-
-Do NOT do: relationship map, other agents wired, polish, animations.
-
-
-
-Acceptance for Session 1 (write this in your final report):
-
-\- \[ ] Double-click index.html → app loads, no console errors.
-
-\- \[ ] Create project, type seed idea, refresh → still there.
-
-\- \[ ] Add a character, type a body, click Character Forge, ask
-
-&#x20;     "draft a villain", insert reply → body grows, refresh persists.
-
-\- \[ ] Export JSON, delete project, import JSON → project returns.
-
-\- \[ ] Status bar correctly reports the AI tier used.
-
-
-
-\--- SESSION 2 — "All Agents + Map + Export .md" ---
-
-
-
-Scope:
-
-\- Wire the remaining six agents into the chat panel. Same code path as
-
-&#x20; characterForge; just remove the "Not wired yet" guard.
-
-\- Implement buildContext() per Section 5 and call it for every Send.
-
-\- map.js: parse REL lines across all character assets in the active
-
-&#x20; project. Render a simple SVG force-free layout: characters as circles
-
-&#x20; with name labels, relationship lines with colour-coded legend
-
-&#x20; (family=green, ally=blue, enemy=red, mentor=purple). No physics, no
-
-&#x20; D3. Static positions in a ring, edges as straight lines.
-
-\- "Map" toolbar button toggles the SVG under the editor.
-
-\- "Download" toolbar button downloads current asset as .md
-
-&#x20; (filename = title slug + ".md").
-
-\- "Del" toolbar button deletes the current asset with confirm().
-
-\- Quick-insert "REL: " helper button next to the character body editor.
-
-\- chatLogs section: a small "Format as Chat Log" button that transforms
-
-&#x20; the current asset body from "Name: message" lines into a styled
-
-&#x20; transcript view. Cosmetic only.
-
-
-
-Do NOT do: search, tags, filters, image gen, mobile layout.
-
-
-
-Acceptance for Session 2:
-
-\- \[ ] All seven agents produce replies through the same chat pipeline.
-
-\- \[ ] Two characters with REL lines show on the map.
-
-\- \[ ] Download saves a .md file with the asset body.
-
-\- \[ ] Refresh after every action → state intact.
-
-
-
-\--- SESSION 3 — "Hardening + Fixes from Director's Testing" ---
-
-
-
-This session begins with the Director pasting a numbered bug list. You fix
-
-them in the order given, one file at a time, then run the Session 1 and
-
-Session 2 acceptance checks. Do not add features unless a fix requires it.
-
-Report what you fixed and what you deferred.
-
-
-
-================================================================
-
-SECTION 9 — NON-GOALS (never build unless the Director explicitly asks)
-
-================================================================
-
-
-
-\- No auth, login, cloud sync.
-
-\- No image generation.
-
-\- No payments.
-
-\- No mobile-specific layout (desktop-first is fine; must not break on
-
-&#x20; window resize).
-
-\- No tests, no CI, no build pipeline.
-
-\- No animations beyond CSS hover transitions.
-
-\- No i18n, no theme switcher, no settings panel.
-
-
-
-================================================================
-
-SECTION 10 — FALLBACK HINTS (only if you get stuck)
-
-================================================================
-
-
-
-If Puter.js fails to load in the user's browser, do not debug it. Make
-
-callAI() fall through to Ollama, then Manual. The user can toggle tiers
-
-from a small dropdown in the chat panel labeled "AI: Puter | Ollama |
-
-Manual". Persist the chosen tier in localStorage under
-
-"storyarchitect.aiTier".
-
-
-
-If localStorage.setItem throws QuotaExceededError, catch it, show
-
-"Storage full — export a backup and delete old assets" in the status bar.
-
-Do not attempt IndexedDB in V1.
-
-
-
-If the SVG map gets more than \~20 nodes and looks crowded, do nothing.
-
-That is acceptable for V1.
-
-
-
-================================================================
-
-SECTION 11 — HOW TO START A SESSION
-
-================================================================
-
-
-
-Session 1 opening message from the Director will be:
-
-
-
-&#x20; "Read PROJECT\_SPEC.md. Build SESSION 1 exactly as scoped in Section 8.
-
-&#x20;  No questions. No approval pause. Write all files in one pass. End with
-
-&#x20;  the Section 12 report."
-
-
-
-Sessions 2 and 3 follow the same pattern with the session name swapped.
-
-
-
-================================================================
-
-SECTION 12 — END-OF-SESSION REPORT FORMAT
-
-================================================================
-
-
-
-Post exactly this, nothing more:
-
-
-
-FILES WRITTEN:
-
-&#x20; - filename (one line per file, with a 6-word purpose)
-
-
-
-WHAT WORKS:
-
-&#x20; - bullet list matching the session's acceptance checklist with \[x]/\[ ]
-
-
-
-WHAT IS UNTESTED OR FRAGILE:
-
-&#x20; - bullet list
-
-
-
-FIRST THING THE DIRECTOR SHOULD CLICK:
-
-&#x20; - one sentence
-
-
-
-NEXT SESSION:
-
-&#x20; - 3 bullets previewing Session 2 (or 3)
-
-
-
-STOP. Wait for the Director's next instruction.
-
+- Preserve existing project data and workflows unless a behavior change is explicitly documented.
+- Keep plain HTML/CSS/vanilla JavaScript and no-backend scope unless the Director changes that constraint.
+- Show actionable errors for save, import, provider, or generation failures; do not make a failed operation look successful.
+- Validate the exact behavior affected: JavaScript syntax, targeted flow checks, and `git diff --check` at minimum.
+- Do not trigger potentially billable generation during tests. A user must explicitly consent in the UI for such a request.

@@ -3,102 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070c17">
-  <meta name="description" content="Guide a cinematic Zulu warrior scene from first prompt to a moonlit view across the savannah.">
-  <title>Echoes of the Veld — Story Architect</title>
+  <meta name="theme-color" content="#03060d">
+  <meta name="description" content="A continuous, scroll-driven cinematic journey through a moonlit savannah.">
+  <title>Story Architect · Cinematic Introduction</title>
   <link rel="stylesheet" href="home.css">
   <script src="home.js" defer></script>
 </head>
 <body>
-  <header class="landing-header">
-    <a class="landing-brand" href="home.html" aria-label="Story Architect home">
-      <span class="brand-mark" aria-hidden="true">SA</span>
-      <span class="brand-name"><strong>STORY ARCHITECT</strong><small>AN IDEA IN MOTION</small></span>
-    </a>
-    <a class="app-link" href="index.html">Enter the studio <span aria-hidden="true">↗</span></a>
-  </header>
+  <div id="sceneScrollTrack" class="scene-scroll-track">
+    <header class="landing-header">
+      <a class="landing-brand" href="home.html" aria-label="Story Architect home">
+        <span class="brand-mark" aria-hidden="true"><i></i></span>
+      </a>
+      <a class="app-link" href="index.html" aria-label="Enter Story Architect">
+        <span aria-hidden="true">↗</span>
+      </a>
+    </header>
 
-  <main id="cinematicScene" class="cinematic-scene" data-state="waiting">
-    <div class="scene-perspective" aria-hidden="true">
-      <div id="backgroundParallax" class="background-parallax">
-        <div class="visual-asset background-asset">
-          <img id="savannahImage" src="./assets/savannah_bg.jpg" data-asset-file="savannah_bg.jpg" alt="">
-          <div class="asset-placeholder">
-            <strong>Loading image: savannah_bg.jpg</strong>
-            <span>Drop this file into story-architect/assets/</span>
+    <main id="cinematicScene" class="cinematic-scene" data-state="awakening">
+      <div id="sceneWorld" class="scene-world" aria-hidden="true">
+        <div class="scene-perspective">
+          <div id="backgroundParallax" class="background-parallax">
+            <div class="parallax-layer parallax-far"></div>
+            <div class="parallax-layer parallax-mid"></div>
+            <div class="parallax-layer parallax-near"></div>
+            <div class="sunset-grade"></div>
+            <div class="night-grade"></div>
+            <div class="moon-halo"></div>
+            <div class="moon-disc"></div>
           </div>
         </div>
-        <div class="night-filter"></div>
-        <div class="moon-glow"></div>
+        <div class="scene-vignette"></div>
+        <div class="horizon-glow"></div>
       </div>
-    </div>
-    <div class="scene-vignette" aria-hidden="true"></div>
-    <div class="horizon-light" aria-hidden="true"></div>
-    <div id="dustField" class="dust-field" aria-hidden="true">
-      <i style="--x:7%;--y:31%;--size:2px;--duration:3.8s;--delay:-1s"></i>
-      <i style="--x:17%;--y:65%;--size:3px;--duration:4.7s;--delay:-3s"></i>
-      <i style="--x:28%;--y:42%;--size:2px;--duration:3.4s;--delay:-2s"></i>
-      <i style="--x:39%;--y:76%;--size:2px;--duration:5.1s;--delay:-4s"></i>
-      <i style="--x:51%;--y:29%;--size:3px;--duration:4.2s;--delay:-1.5s"></i>
-      <i style="--x:63%;--y:58%;--size:2px;--duration:3.6s;--delay:-2.7s"></i>
-      <i style="--x:73%;--y:38%;--size:2px;--duration:4.9s;--delay:-3.5s"></i>
-      <i style="--x:84%;--y:69%;--size:3px;--duration:3.9s;--delay:-.8s"></i>
-      <i style="--x:93%;--y:47%;--size:2px;--duration:4.5s;--delay:-2.2s"></i>
-    </div>
 
-    <section class="scene-copy" aria-labelledby="sceneTitle">
-      <p class="eyebrow"><span class="status-light" aria-hidden="true"></span> CINEMATIC SEQUENCE <span id="scenePercent">00%</span></p>
-      <h1 id="sceneTitle">Echoes of<br><em>the Veld</em></h1>
-      <p class="scene-deck">A warrior. A wild horizon. One idea brought to life.</p>
-    </section>
+      <canvas id="particleCanvas" class="particle-canvas" aria-hidden="true"></canvas>
 
-    <figure id="warriorStage" class="warrior-stage" aria-label="Zulu warrior scene">
-      <div class="warrior-aura" aria-hidden="true"></div>
-      <div id="warriorFrameFront" class="warrior-frame warrior-front visual-asset">
-        <img id="warriorImageFront" src="./assets/warrior_front.png" data-asset-file="warrior_front.png" alt="Zulu warrior, front view, standing barefoot with a spear in imaginative Shaka-era attire">
-        <div class="asset-placeholder warrior-placeholder" role="status" aria-live="polite">
-          <strong>Loading image: warrior_front.png</strong>
-          <span>Drop this file into story-architect/assets/</span>
+      <figure id="warriorStage" class="warrior-stage" aria-label="A Zulu warrior turning toward a moonlit horizon">
+        <div class="warrior-aura" aria-hidden="true"></div>
+        <div id="warriorFrameFront" class="warrior-frame warrior-front">
+          <img id="warriorImageFront" src="./assets/warrior_front.svg" data-asset-file="warrior_front.svg" alt="" decoding="async">
         </div>
-      </div>
-      <div id="warriorFrameSide" class="warrior-frame warrior-side visual-asset">
-        <img id="warriorImageSide" src="./assets/warrior_side.png" data-asset-file="warrior_side.png" alt="Zulu warrior in side profile, standing with a spear">
-        <div class="asset-placeholder warrior-placeholder" role="status" aria-live="polite">
-          <strong>Loading image: warrior_side.png</strong>
-          <span>Drop this file into story-architect/assets/</span>
+        <div id="warriorFrameSide" class="warrior-frame warrior-side">
+          <img id="warriorImageSide" src="./assets/warrior_side.svg" data-asset-file="warrior_side.svg" alt="" decoding="async">
         </div>
-      </div>
-      <div id="warriorFrameBack" class="warrior-frame warrior-back visual-asset">
-        <img id="warriorImageBack" src="./assets/warrior_back.png" data-asset-file="warrior_back.png" alt="Zulu warrior from behind, facing a moonlit horizon">
-        <div class="asset-placeholder warrior-placeholder" role="status" aria-live="polite">
-          <strong>Loading image: warrior_back.png</strong>
-          <span>Drop this file into story-architect/assets/</span>
+        <div id="warriorFrameBack" class="warrior-frame warrior-back">
+          <img id="warriorImageBack" src="./assets/warrior_back.svg" data-asset-file="warrior_back.svg" alt="" decoding="async">
         </div>
-      </div>
-      <figcaption class="screen-reader-only">Move the pointer from the top of the page to the bottom to reveal the scene and orbit from the warrior's front to his moonlit back view.</figcaption>
-    </figure>
+        <div class="mask-flare" aria-hidden="true"></div>
+        <figcaption class="screen-reader-only">A continuous, scroll-driven view from the warrior's front, around his profile, and toward the moonlit savannah.</figcaption>
+      </figure>
 
-    <aside class="prompt-panel" aria-label="Scene generation prompt">
-      <div class="prompt-heading">
-        <span>SCENE GENERATOR</span>
-        <span id="phaseLabel" class="phase-label">AWAITING INITIALIZATION</span>
+      <div class="boot-terminal" aria-live="polite" aria-atomic="true">
+        <span id="bootText"></span><i class="terminal-caret" aria-hidden="true"></i>
       </div>
-      <p id="promptInstruction" class="prompt-instruction">Move your mouse to the top to initialize</p>
-      <p class="prompt-output"><span aria-hidden="true">&gt; </span><span id="typingOutput"></span><i class="terminal-caret" aria-hidden="true"></i></p>
-      <div class="prompt-footer">
-        <span id="promptStatus">SYSTEM STANDBY</span>
-        <button id="restartButton" class="restart-button" type="button">Reset scene</button>
+
+      <h1 id="finalTitle" class="final-title" aria-live="polite"></h1>
+
+      <button id="restartButton" class="restart-button" type="button" aria-label="Reset the cinematic scene">
+        <span aria-hidden="true">↺</span>
+      </button>
+
+      <div class="timeline" role="progressbar" aria-label="Cinematic sequence progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="timelineFill" class="timeline-fill"></div>
       </div>
-    </aside>
-
-    <div class="scene-coordinate" aria-hidden="true">
-      <span>AFRICA · SOUTHERN PLAINS</span><i></i><span id="viewLabel">FRONT VIEW</span>
-    </div>
-
-    <div class="timeline" role="progressbar" aria-label="Cinematic scene progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div id="timelineFill" class="timeline-fill"></div>
-    </div>
-    <p id="motionHint" class="motion-hint">Place your pointer near the top edge, then travel down</p>
-  </main>
+      <p id="sceneInstructions" class="screen-reader-only">Scroll down, move the pointer vertically, or touch and drag from the top to advance the scene. The final frame shows your current project title when available.</p>
+    </main>
+  </div>
 </body>
 </html>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1100" role="img" aria-labelledby="title description">
+  <title id="title">Zulu warrior, side view</title>
+  <desc id="description">Original anime-inspired profile illustration of the same barefoot warrior, carrying a spear and shield.</desc>
+  <defs>
+    <linearGradient id="skin" x1=".1" y1=".1" x2=".9" y2=".8">
+      <stop stop-color="#e4a36a"/>
+      <stop offset=".38" stop-color="#a95e3e"/>
+      <stop offset=".75" stop-color="#743b30"/>
+      <stop offset="1" stop-color="#3d2630"/>
+    </linearGradient>
+    <linearGradient id="skinLight" x2="1" y2=".4">
+      <stop stop-color="#efb978"/>
+      <stop offset=".48" stop-color="#b96b46"/>
+      <stop offset="1" stop-color="#67352e"/>
+    </linearGradient>
+    <linearGradient id="cloth" x2="0" y2="1">
+      <stop stop-color="#342737"/>
+      <stop offset=".5" stop-color="#1b202b"/>
+      <stop offset="1" stop-color="#101823"/>
+    </linearGradient>
+    <linearGradient id="hide" x2="1" y2=".8">
+      <stop stop-color="#f1dfbd"/>
+      <stop offset=".48" stop-color="#bd9b73"/>
+      <stop offset="1" stop-color="#725642"/>
+    </linearGradient>
+    <linearGradient id="spear" x2="1" y2="0">
+      <stop stop-color="#38282a"/>
+      <stop offset=".5" stop-color="#b98553"/>
+      <stop offset="1" stop-color="#261d27"/>
+    </linearGradient>
+    <linearGradient id="metal" x2="1" y2="1">
+      <stop stop-color="#fff0bc"/>
+      <stop offset=".5" stop-color="#c88e54"/>
+      <stop offset="1" stop-color="#624037"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#271e27" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#spear)" stroke-width="7" d="M620 123h16l8 846h-28z"/>
+    <path fill="url(#metal)" stroke-width="7" d="m628 45 34 85-28-10 2 68h-16l2-68-29 10z"/>
+    <path fill="#d8ae73" stroke-width="4" d="M611 324h31v12h-31zm2 13h27v9h-27zm-1 365h30v12h-30z"/>
+    <path fill="url(#hide)" stroke-width="8" d="M135 448q74-57 159-4l14 239q-78 102-180 5z"/>
+    <path fill="none" stroke="#f0d7a4" stroke-width="7" d="M169 470q53 53 99 0m-117 66q59 39 123 0m-121 62q58 37 119 0"/>
+    <path fill="#4a3032" stroke-width="5" d="M149 661q74 35 144-1l8 29q-76 45-163 0z"/>
+    <path fill="url(#skin)" stroke-width="9" d="M345 237q-54 3-81 57l-47 190q-6 35 22 45 27 10 39-22l64-137 63-28zm66 2q66 10 77 70l26 143q8 33-19 45-29 12-42-20l-47-126-36-30z"/>
+    <path fill="url(#skinLight)" stroke-width="9" d="M342 265q63-42 119 7l13 205q-45 44-119 35-51-8-72-42l26-165z"/>
+    <path fill="#67382f" stroke="none" d="M383 303q39 31 69 8l8 49q-41 27-82-3z" opacity=".46"/>
+    <path fill="none" stroke="#f1b878" stroke-width="6" d="M363 292q7 51-4 79m50-57q22 30 16 60"/>
+    <path fill="url(#skin)" stroke-width="8" d="M361 479q42-13 74 9l15 117q-31 45-77 43-41-7-54-45z"/>
+    <path fill="url(#cloth)" stroke-width="8" d="m340 526 61 15 55-17 19 178q-77 43-160-2z"/>
+    <path fill="url(#hide)" stroke-width="5" d="m351 560 50 10-24 169-33 151-27-10 11-164zm55 9 40-14 34 177 42 133-27 11-59-126z"/>
+    <path fill="#5b3530" stroke-width="5" d="m358 568 40 7-19 94-39-14zm50 7 36-13 25 96-35 12z"/>
+    <path fill="url(#skinLight)" stroke-width="8" d="M340 678q29 13 53 2l-15 198-42 90q-19 13-37 0-12-12-1-29l35-78zm62 0q29 12 52-3l27 184 40 82q10 22-8 34-19 9-35-5l-56-93z"/>
+    <path fill="#3c2830" stroke-width="5" d="M297 951q29-21 43-4l-15 28q-24 25-71 28-24 1-25-13 1-12 29-19zm153 0q29-18 46 2l36 21q31 10 31 23-2 12-28 11-49-2-75-22l-17-13z"/>
+    <path fill="url(#skinLight)" stroke-width="8" d="M354 120q44-50 93-4l13 81q-11 60-50 77-46-13-58-54z"/>
+    <path fill="#171c27" stroke-width="7" d="M333 147q-13-75 38-104l-4-25 34 17q17-32 40-9l19-12 2 37q55 14 42 91l-24-15-15-37-19 24-22-35-20 34-18-23-19 36z"/>
+    <path fill="#20202a" stroke-width="4" d="M345 105q-32-37-48-8 9 18 42 31m94-24q37-38 53-7-13 18-47 30"/>
+    <path fill="none" stroke="#667487" stroke-width="5" d="M365 72q20-23 39-12m27-3 17 10"/>
+    <path fill="none" stroke="#d7a36a" stroke-width="12" d="M338 123q56 19 104-2"/>
+    <path fill="none" stroke="#f0d7a4" stroke-width="5" d="M340 124q53 17 101-2"/>
+    <path fill="url(#skin)" stroke-width="6" d="M421 151q25-13 41 8l-1 31q-14 22-31 12l-12-21z"/>
+    <path fill="#221d28" stroke-width="4" d="M415 163q20-16 39-2l-3 15q-18-8-34 2z"/>
+    <path fill="#f5d69f" stroke-width="3" d="M420 168q14-8 24 0-12 9-24 0z"/>
+    <circle cx="433" cy="169" r="6" fill="#281d29" stroke="none"/><circle cx="435" cy="167" r="2" fill="#fff1d2" stroke="none"/>
+    <path fill="none" stroke="#5d302b" stroke-width="6" d="m448 174 15 19-17 6"/>
+    <path fill="none" stroke="#f0d7a4" stroke-width="6" d="M440 220q18 5 29-5"/>
+    <path fill="none" stroke="#b8774b" stroke-width="6" d="M389 243q29 26 72 9"/>
+    <path fill="none" stroke="#d9b16e" stroke-width="8" d="M386 250q37 28 80 10"/>
+    <path fill="none" stroke="#eee0bf" stroke-width="6" d="M393 258q31 24 67 8"/>
+    <path fill="#f0d7a4" stroke-width="3" d="M396 253h9v12h-9zm19 10h9v13h-9zm22-1h9v12h-9zm19-9h9v12h-9z"/>
+    <path fill="none" stroke="#f6e1b5" stroke-width="4" d="m400 251 6 9 6-6 7 11 8-5 8 9 8-3 8 8 7-6 8 3 5-9"/>
+    <path fill="url(#hide)" stroke-width="5" d="M292 274q35 3 54 28l-18 35q-38-12-55-37zm161 0q31 7 43 29l-18 31q-28-12-43-36z"/>
+    <path fill="none" stroke="#3b2930" stroke-width="7" d="m313 294 24 22m-6-28 20 24m92-18-17 24"/>
+    <path fill="url(#skin)" stroke-width="8" d="M469 420q53 12 91 47l54 18q17 8 8 25-7 14-27 8l-72-16-68-40z"/>
+    <path fill="url(#skin)" stroke-width="8" d="M218 435q-22 48-40 79l-30 18q-15 11-7 26 8 14 26 5l51-26 46-69z"/>
+    <path fill="#281e28" stroke-width="4" d="M550 466q26 3 39 20l-9 15-46-10zm-393 69q18-18 37-13l9 15-37 26z"/>
+    <path fill="none" stroke="#e6c27f" stroke-width="9" d="M566 480q18 8 34 17m-401 44q-9 11-20 18"/>
+    <path fill="none" stroke="#d89563" stroke-width="4" d="M475 971q13-12 24 0m-8 14q11-10 21 1m-252 2q10-10 21 0"/>
+    <path fill="none" stroke="#e1ba76" stroke-width="6" d="M303 321q16 23 34 32m122-29q-15 23-33 31"/>
+  </g>
+</svg>

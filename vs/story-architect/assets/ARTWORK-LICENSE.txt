@@ -1,0 +1,8 @@
+Story Architect anime artwork
+
+The original vector illustrations in savannah_anime.svg, warrior_front.svg,
+warrior_side.svg, and warrior_back.svg were created for this project and use no
+third-party images, stock art, or embedded fonts.
+
+They are dedicated to the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/

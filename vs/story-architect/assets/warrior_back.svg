@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1100" role="img" aria-labelledby="title description">
+  <title id="title">Zulu warrior, rear view</title>
+  <desc id="description">Original anime-inspired back view of the same barefoot warrior facing a moonlit savannah with spear in hand.</desc>
+  <defs>
+    <linearGradient id="skin" x1=".15" y1=".1" x2=".85" y2=".9">
+      <stop stop-color="#e4a36a"/>
+      <stop offset=".35" stop-color="#a95e3e"/>
+      <stop offset=".72" stop-color="#743b30"/>
+      <stop offset="1" stop-color="#3d2630"/>
+    </linearGradient>
+    <linearGradient id="skinLight" x2="1" y2=".5">
+      <stop stop-color="#eeb578"/>
+      <stop offset=".48" stop-color="#a85f42"/>
+      <stop offset="1" stop-color="#63332d"/>
+    </linearGradient>
+    <linearGradient id="cloth" x2="0" y2="1">
+      <stop stop-color="#342737"/>
+      <stop offset=".48" stop-color="#1b202b"/>
+      <stop offset="1" stop-color="#101823"/>
+    </linearGradient>
+    <linearGradient id="hide" x2="1" y2=".8">
+      <stop stop-color="#f1dfbd"/>
+      <stop offset=".45" stop-color="#bd9b73"/>
+      <stop offset="1" stop-color="#725642"/>
+    </linearGradient>
+    <linearGradient id="spear" x2="1" y2="0">
+      <stop stop-color="#38282a"/>
+      <stop offset=".45" stop-color="#b98553"/>
+      <stop offset=".7" stop-color="#57362e"/>
+      <stop offset="1" stop-color="#261d27"/>
+    </linearGradient>
+    <linearGradient id="metal" x2="1" y2="1">
+      <stop stop-color="#fff0bc"/>
+      <stop offset=".45" stop-color="#c88e54"/>
+      <stop offset="1" stop-color="#624037"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#271e27" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#spear)" stroke-width="7" d="M647 123h16l8 846h-28z"/>
+    <path fill="url(#metal)" stroke-width="7" d="m655 45 34 85-28-10 2 68h-16l2-68-29 10z"/>
+    <path fill="#d8ae73" stroke-width="4" d="M638 324h31v12h-31zm2 13h27v9h-27zm-1 365h30v12h-30z"/>
+    <path fill="url(#skin)" stroke-width="9" d="M330 224q-62 12-86 55l-72 175q-12 32 13 48 27 17 46-12l91-133zm108 0q67 4 91 51l78 143q17 31-7 49-27 19-47-12l-102-113-45-48z"/>
+    <path fill="url(#skinLight)" stroke-width="9" d="M316 255q67-43 137 0l39 233q-51 54-119 50-70-1-111-49z"/>
+    <path fill="#60332d" stroke="none" d="M342 293q48 42 95 0l14 47q-62 47-120 0zm-37 88q48 35 87 30l-11 47q-42 3-87-33zm133 30q37-3 70-32l12 47q-36 31-75 34z" opacity=".56"/>
+    <path fill="none" stroke="#e5a56a" stroke-width="7" d="M365 279q-12 67 5 116m48-116q14 67-5 116m-77-22q31 30 53 32m80-30q-26 27-49 30"/>
+    <path fill="url(#hide)" stroke-width="8" d="M320 341q57-29 116 0l42 161q-100 49-202 0z"/>
+    <path fill="#4a3032" stroke-width="5" d="M339 355q44-25 86 0l19 90q-61 32-124 0z"/>
+    <path fill="none" stroke="#f0d7a4" stroke-width="7" d="M335 371q49 26 96 0m-89 38q42 24 82 0m-73 39q32 17 63 0"/>
+    <path fill="none" stroke="#342733" stroke-width="8" d="m317 294 143 191m-119-207 105 205"/>
+    <path fill="none" stroke="#e1bc7d" stroke-width="7" d="m332 312 126 168m-98-195 78 173"/>
+    <path fill="url(#skin)" stroke-width="8" d="M300 480q36-20 78 0l28 127q-30 49-77 47-48-4-65-47z"/>
+    <path fill="url(#cloth)" stroke-width="8" d="m318 533 59 16 56-23 27 176q-79 43-169-1z"/>
+    <path fill="url(#hide)" stroke-width="5" d="m324 561 50 11-20 165-35 151-27-10 12-164zm55 11 43-15 34 176 42 134-28 10-59-126z"/>
+    <path fill="#5b3530" stroke-width="5" d="m330 570 40 7-16 91-39-13zm55 8 37-14 25 93-35 14z"/>
+    <path fill="url(#skinLight)" stroke-width="8" d="M318 681q29 14 53 1l-14 197-39 90q-19 13-37 0-12-12-1-29l34-78zm62 0q30 11 54-3l28 184 39 82q10 22-8 34-19 9-35-5l-56-93z"/>
+    <path fill="#3c2830" stroke-width="5" d="M281 951q29-21 43-4l-15 28q-24 25-71 28-24 1-25-13 1-12 29-19zm153 0q29-18 46 2l36 21q31 10 31 23-2 12-28 11-49-2-75-22l-17-13z"/>
+    <path fill="#171c27" stroke-width="7" d="M314 148q-11-79 48-105l-4-24 34 17q18-33 42-10l20-13 2 38q54 14 41 92l-24-15-14-38-21 25-22-36-19 34-20-24-19 37z"/>
+    <path fill="#20202a" stroke-width="4" d="M328 100q-37-39-52-9 12 19 46 31m112-22q40-41 55-8-13 19-49 32"/>
+    <path fill="none" stroke="#667487" stroke-width="5" d="M350 73q21-23 41-12m27-3 17 10"/>
+    <path fill="none" stroke="#d7a36a" stroke-width="12" d="M320 123q59 20 113-2"/>
+    <path fill="none" stroke="#f0d7a4" stroke-width="5" d="M322 124q57 17 109-2"/>
+    <path fill="url(#skinLight)" stroke-width="7" d="M344 164q36-27 72 0l-3 85q-28 42-65 0z"/>
+    <path fill="none" stroke="#e3b276" stroke-width="6" d="M358 192q23 15 45 0m-42 26q21 13 39 0"/>
+    <path fill="url(#skin)" stroke-width="8" d="M485 390q61 18 116 45l42 13q20 6 13 23-7 15-25 11l-59-11-77-27z"/>
+    <path fill="url(#skin)" stroke-width="8" d="M177 426q-35 25-70 52l-42 19q-17 8-7 24 9 13 26 5l59-23 64-37z"/>
+    <path fill="#281e28" stroke-width="4" d="M626 436q19 0 34 13l-6 16-42-5zm-548 51q18-18 36-12l8 15-38 24z"/>
+    <path fill="none" stroke="#e6c27f" stroke-width="9" d="M643 449q14 7 24 14M93 495q-10 8-20 14"/>
+    <path fill="none" stroke="#d89563" stroke-width="4" d="M470 971q13-12 24 0m-8 14q11-10 21 1m-252 2q10-10 21 0"/>
+    <path fill="none" stroke="#e1ba76" stroke-width="6" d="M299 319q18 22 34 31m133-29q-17 23-35 31"/>
+  </g>
+</svg>
