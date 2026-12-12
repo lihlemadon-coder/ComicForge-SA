@@ -11,30 +11,23 @@
   const viewLabel = document.getElementById("viewLabel");
   const timeline = document.querySelector(".timeline");
   const restartButton = document.getElementById("restartButton");
-  const frames = [
-    document.getElementById("warriorFrameA"),
-    document.getElementById("warriorFrameB")
-  ];
+  const images = Array.from(document.querySelectorAll("img[data-asset-file]"));
+  const dustMotes = Array.from(document.querySelectorAll(".dust-field i"));
   const generatedText = "Generating Zulu warrior... adding Shaka-era attire... placing in savannah...";
-  const imageFiles = {
-    front: "warrior_front.png",
-    side: "warrior_side.png",
-    back: "warrior_back.png"
-  };
-  const imageDescriptions = {
-    front: "Zulu warrior, front view, standing barefoot with a spear in imaginative Shaka-era attire",
-    side: "Zulu warrior, side profile, standing barefoot with a spear against the night savannah",
-    back: "Zulu warrior, back view, looking out over a moonlit savannah"
-  };
+  const assetDirectory = new URL("./assets/", document.baseURI);
 
   let initialized = false;
   let progress = 0;
-  let activeFrame = 0;
-  let currentAngle = "front";
-  const outgoingTimers = [null, null];
+  let lastPointerX = null;
+  let lastPointerY = null;
+  let dustResetTimer = 0;
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
+  }
+
+  function expectedAssetUrl(fileName) {
+    return new URL(fileName, assetDirectory).href;
   }
 
   function updateImageStatus(image, loaded) {
@@ -48,10 +41,17 @@
       return;
     }
 
-    heading.textContent = fileName ? "Missing image: " + fileName : "Camera view will appear here";
-    placeholder.querySelector("span").textContent = fileName
-      ? "Drop this file into story-architect/assets/"
-      : "Side and back views are used during the orbit.";
+    const expectedUrl = expectedAssetUrl(fileName);
+    const requestedUrl = image.currentSrc || image.src;
+    if (requestedUrl !== expectedUrl) {
+      heading.textContent = "Asset path error: " + fileName;
+      placeholder.querySelector("span").textContent =
+        "Expected ./assets/" + fileName + "; check the image src path.";
+      return;
+    }
+
+    heading.textContent = "Image missing or unreadable: " + fileName;
+    placeholder.querySelector("span").textContent = "Check that ./assets/" + fileName + " exists and is a valid image.";
   }
 
   function bindImage(image) {
@@ -62,66 +62,47 @@
       updateImageStatus(image, false);
     });
 
-    if (image.getAttribute("src")) {
-      if (image.complete) {
-        updateImageStatus(image, image.naturalWidth > 0);
-      } else {
-        const heading = image.closest(".visual-asset").querySelector(".asset-placeholder strong");
-        heading.textContent = "Loading image: " + image.dataset.assetFile;
-      }
-    }
-  }
-
-  function changeFrameImage(frame, angle) {
-    const image = frame.querySelector("img");
-    const fileName = imageFiles[angle];
-    const imagePath = "assets/" + fileName;
-
-    if (image.dataset.assetFile === fileName && image.getAttribute("src") === imagePath) {
+    const expectedUrl = expectedAssetUrl(image.dataset.assetFile);
+    if (image.src !== expectedUrl) {
+      updateImageStatus(image, false);
       return;
     }
-
-    image.dataset.assetFile = fileName;
-    image.alt = imageDescriptions[angle];
-    frame.classList.remove("has-image");
-    frame.querySelector(".asset-placeholder strong").textContent = "Loading image: " + fileName;
-    frame.querySelector(".asset-placeholder span").textContent = "Drop this file into story-architect/assets/";
-    image.src = imagePath;
-  }
-
-  function showAngle(angle) {
-    if (angle === currentAngle) {
-      return;
+    if (image.complete) {
+      updateImageStatus(image, image.naturalWidth > 0);
+    } else {
+      image.closest(".visual-asset").querySelector(".asset-placeholder strong").textContent =
+        "Loading image: " + image.dataset.assetFile;
     }
-
-    const nextFrame = 1 - activeFrame;
-    const oldFrame = activeFrame;
-    const incoming = frames[nextFrame];
-    const outgoing = frames[oldFrame];
-
-    changeFrameImage(incoming, angle);
-    window.clearTimeout(outgoingTimers[oldFrame]);
-    window.clearTimeout(outgoingTimers[nextFrame]);
-    outgoing.classList.remove("is-active");
-    outgoing.classList.add("is-outgoing");
-    incoming.classList.remove("is-outgoing");
-    incoming.classList.add("is-active");
-
-    outgoingTimers[oldFrame] = window.setTimeout(function () {
-      if (!outgoing.classList.contains("is-active")) {
-        outgoing.classList.remove("is-outgoing");
-      }
-    }, 700);
-
-    activeFrame = nextFrame;
-    currentAngle = angle;
   }
 
-  function getAngle(value) {
-    if (value >= 0.9) {
+  function updateDust(deltaX, deltaY) {
+    const movement = Math.hypot(deltaX, deltaY);
+    const intensity = clamp(movement / Math.max(window.innerHeight * 0.16, 1), 0, 1);
+    scene.style.setProperty("--dust-opacity", (0.18 + intensity * 0.62).toFixed(2));
+
+    dustMotes.forEach(function (mote, index) {
+      const depth = 0.35 + ((index % 5) + 1) * 0.13;
+      const shiftX = clamp(-deltaX * depth * 0.1, -24, 24);
+      const shiftY = clamp(-deltaY * depth * 0.1, -28, 28);
+      mote.style.setProperty("--shift-x", shiftX.toFixed(1) + "px");
+      mote.style.setProperty("--shift-y", shiftY.toFixed(1) + "px");
+    });
+
+    window.clearTimeout(dustResetTimer);
+    dustResetTimer = window.setTimeout(function () {
+      scene.style.setProperty("--dust-opacity", "0.2");
+      dustMotes.forEach(function (mote) {
+        mote.style.setProperty("--shift-x", "0px");
+        mote.style.setProperty("--shift-y", "0px");
+      });
+    }, 180);
+  }
+
+  function currentView() {
+    if (progress >= 0.9) {
       return "back";
     }
-    if (value >= 0.8) {
+    if (progress >= 0.8) {
       return "side";
     }
     return "front";
@@ -129,20 +110,25 @@
 
   function updateProgressBar() {
     const percentage = Math.round(progress * 100);
+    const characterReveal = clamp(progress / 0.4, 0, 1);
+    const frontToSide = clamp((progress - 0.7) / 0.1, 0, 1);
+    const sideToBack = clamp((progress - 0.8) / 0.1, 0, 1);
+
     scene.style.setProperty("--progress", progress.toFixed(4));
     scene.style.setProperty("--night-opacity", (0.5 + progress * 0.5).toFixed(3));
-    scene.style.setProperty("--character-reveal", clamp(progress / 0.4, 0, 1).toFixed(3));
-    scene.style.setProperty("--float-y", (-82 * clamp(progress / 0.4, 0, 1)).toFixed(1) + "px");
+    scene.style.setProperty("--character-reveal", characterReveal.toFixed(3));
+    scene.style.setProperty("--float-y", (-82 * characterReveal).toFixed(1) + "px");
     scene.style.setProperty("--aura-opacity", clamp((progress - 0.4) / 0.3, 0, 1).toFixed(3));
     scene.style.setProperty("--moon-opacity", (0.2 + progress * 0.8).toFixed(3));
     scene.style.setProperty("--horizon-opacity", (0.38 + progress * 0.5).toFixed(3));
     scene.style.setProperty("--background-orbit", (-11 * clamp((progress - 0.7) / 0.3, 0, 1)).toFixed(2) + "deg");
+    scene.style.setProperty("--copy-opacity", (1 - characterReveal).toFixed(3));
+    scene.style.setProperty("--front-opacity", (1 - frontToSide).toFixed(3));
+    scene.style.setProperty("--side-opacity", (frontToSide * (1 - sideToBack)).toFixed(3));
+    scene.style.setProperty("--back-opacity", sideToBack.toFixed(3));
     scenePercent.textContent = String(percentage).padStart(2, "0") + "%";
     timeline.setAttribute("aria-valuenow", String(percentage));
-
-    const angle = getAngle(progress);
-    showAngle(angle);
-    viewLabel.textContent = angle.toUpperCase() + " VIEW";
+    viewLabel.textContent = currentView().toUpperCase() + " VIEW";
 
     if (!initialized) {
       scene.dataset.state = "waiting";
@@ -187,8 +173,13 @@
   }
 
   function onPointerMove(event) {
-    const nextProgress = clamp(event.clientY / Math.max(window.innerHeight, 1), 0, 1);
+    const deltaX = lastPointerX === null ? 0 : event.clientX - lastPointerX;
+    const deltaY = lastPointerY === null ? 0 : event.clientY - lastPointerY;
+    lastPointerX = event.clientX;
+    lastPointerY = event.clientY;
+    updateDust(deltaX, deltaY);
 
+    const nextProgress = clamp(event.clientY / Math.max(window.innerHeight, 1), 0, 1);
     if (!initialized) {
       if (nextProgress > 0.08) {
         return;
@@ -205,20 +196,20 @@
   function resetScene() {
     initialized = false;
     progress = 0;
+    lastPointerX = null;
+    lastPointerY = null;
+    window.clearTimeout(dustResetTimer);
     promptInstruction.hidden = false;
     motionHint.textContent = "Place your pointer near the top edge, then travel down";
-    frames[0].classList.add("is-active");
-    frames[0].classList.remove("is-outgoing");
-    frames[1].classList.remove("is-active", "is-outgoing");
-    window.clearTimeout(outgoingTimers[0]);
-    window.clearTimeout(outgoingTimers[1]);
-    activeFrame = 0;
-    currentAngle = "front";
-    changeFrameImage(frames[0], "front");
+    dustMotes.forEach(function (mote) {
+      mote.style.setProperty("--shift-x", "0px");
+      mote.style.setProperty("--shift-y", "0px");
+    });
+    scene.style.setProperty("--dust-opacity", "0.2");
     updateProgressBar();
   }
 
-  document.querySelectorAll("img[data-asset-file]").forEach(bindImage);
+  images.forEach(bindImage);
   window.addEventListener("pointermove", onPointerMove, { passive: true });
   restartButton.addEventListener("click", resetScene);
   updateProgressBar();

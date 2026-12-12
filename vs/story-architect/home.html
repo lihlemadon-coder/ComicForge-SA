@@ -22,7 +22,7 @@
     <div class="scene-perspective" aria-hidden="true">
       <div id="backgroundParallax" class="background-parallax">
         <div class="visual-asset background-asset">
-          <img id="savannahImage" src="assets/savannah_bg.jpg" data-asset-file="savannah_bg.jpg" alt="">
+          <img id="savannahImage" src="./assets/savannah_bg.jpg" data-asset-file="savannah_bg.jpg" alt="">
           <div class="asset-placeholder">
             <strong>Loading image: savannah_bg.jpg</strong>
             <span>Drop this file into story-architect/assets/</span>
@@ -34,6 +34,17 @@
     </div>
     <div class="scene-vignette" aria-hidden="true"></div>
     <div class="horizon-light" aria-hidden="true"></div>
+    <div id="dustField" class="dust-field" aria-hidden="true">
+      <i style="--x:7%;--y:31%;--size:2px;--duration:3.8s;--delay:-1s"></i>
+      <i style="--x:17%;--y:65%;--size:3px;--duration:4.7s;--delay:-3s"></i>
+      <i style="--x:28%;--y:42%;--size:2px;--duration:3.4s;--delay:-2s"></i>
+      <i style="--x:39%;--y:76%;--size:2px;--duration:5.1s;--delay:-4s"></i>
+      <i style="--x:51%;--y:29%;--size:3px;--duration:4.2s;--delay:-1.5s"></i>
+      <i style="--x:63%;--y:58%;--size:2px;--duration:3.6s;--delay:-2.7s"></i>
+      <i style="--x:73%;--y:38%;--size:2px;--duration:4.9s;--delay:-3.5s"></i>
+      <i style="--x:84%;--y:69%;--size:3px;--duration:3.9s;--delay:-.8s"></i>
+      <i style="--x:93%;--y:47%;--size:2px;--duration:4.5s;--delay:-2.2s"></i>
+    </div>
 
     <section class="scene-copy" aria-labelledby="sceneTitle">
       <p class="eyebrow"><span class="status-light" aria-hidden="true"></span> CINEMATIC SEQUENCE <span id="scenePercent">00%</span></p>
@@ -43,18 +54,25 @@
 
     <figure id="warriorStage" class="warrior-stage" aria-label="Zulu warrior scene">
       <div class="warrior-aura" aria-hidden="true"></div>
-      <div id="warriorFrameA" class="warrior-frame visual-asset is-active">
-        <img id="warriorImageA" src="assets/warrior_front.png" data-asset-file="warrior_front.png" alt="Zulu warrior, front view, standing barefoot with a spear in imaginative Shaka-era attire">
+      <div id="warriorFrameFront" class="warrior-frame warrior-front visual-asset">
+        <img id="warriorImageFront" src="./assets/warrior_front.png" data-asset-file="warrior_front.png" alt="Zulu warrior, front view, standing barefoot with a spear in imaginative Shaka-era attire">
         <div class="asset-placeholder warrior-placeholder" role="status" aria-live="polite">
           <strong>Loading image: warrior_front.png</strong>
           <span>Drop this file into story-architect/assets/</span>
         </div>
       </div>
-      <div id="warriorFrameB" class="warrior-frame visual-asset">
-        <img id="warriorImageB" data-asset-file="" alt="">
+      <div id="warriorFrameSide" class="warrior-frame warrior-side visual-asset">
+        <img id="warriorImageSide" src="./assets/warrior_side.png" data-asset-file="warrior_side.png" alt="Zulu warrior in side profile, standing with a spear">
         <div class="asset-placeholder warrior-placeholder" role="status" aria-live="polite">
-          <strong>Camera view will appear here</strong>
-          <span>Side and back views are used during the orbit.</span>
+          <strong>Loading image: warrior_side.png</strong>
+          <span>Drop this file into story-architect/assets/</span>
+        </div>
+      </div>
+      <div id="warriorFrameBack" class="warrior-frame warrior-back visual-asset">
+        <img id="warriorImageBack" src="./assets/warrior_back.png" data-asset-file="warrior_back.png" alt="Zulu warrior from behind, facing a moonlit horizon">
+        <div class="asset-placeholder warrior-placeholder" role="status" aria-live="polite">
+          <strong>Loading image: warrior_back.png</strong>
+          <span>Drop this file into story-architect/assets/</span>
         </div>
       </div>
       <figcaption class="screen-reader-only">Move the pointer from the top of the page to the bottom to reveal the scene and orbit from the warrior's front to his moonlit back view.</figcaption>

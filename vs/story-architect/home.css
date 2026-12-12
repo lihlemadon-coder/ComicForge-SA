@@ -10,9 +10,14 @@
   --character-reveal: 0;
   --float-y: 0px;
   --aura-opacity: 0;
+  --front-opacity: 1;
+  --side-opacity: 0;
+  --back-opacity: 0;
   --moon-opacity: .2;
   --horizon-opacity: .38;
   --background-orbit: 0deg;
+  --copy-opacity: 1;
+  --dust-opacity: .2;
   font-family: "Segoe UI", Arial, sans-serif;
   background: var(--night);
   color: var(--ink);
@@ -100,9 +105,14 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   --character-reveal: 0;
   --float-y: 0px;
   --aura-opacity: 0;
+  --front-opacity: 1;
+  --side-opacity: 0;
+  --back-opacity: 0;
   --moon-opacity: .2;
   --horizon-opacity: .38;
   --background-orbit: 0deg;
+  --copy-opacity: 1;
+  --dust-opacity: .2;
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -150,6 +160,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   height: 100%;
   object-fit: cover;
   object-position: center 54%;
+  filter: saturate(.82) contrast(1.06);
 }
 
 .asset-placeholder {
@@ -190,7 +201,8 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   z-index: 2;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(6, 14, 38, .82), rgba(8, 24, 55, .66) 43%, rgba(5, 15, 35, .76)),
+    linear-gradient(180deg, rgba(6, 14, 38, .84), rgba(8, 24, 55, .68) 43%, rgba(5, 15, 35, .82)),
+    linear-gradient(180deg, rgba(220, 163, 91, .08), rgba(5, 16, 48, .82)),
     #08142e;
   opacity: var(--night-opacity);
   mix-blend-mode: multiply;
@@ -206,9 +218,11 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(238, 230, 202, .82) 0%, rgba(216, 221, 225, .26) 38%, transparent 72%);
+  box-shadow: 0 0 38px rgba(197, 216, 255, .25), 0 0 96px rgba(110, 161, 255, .2);
   filter: blur(2px);
   opacity: var(--moon-opacity);
   pointer-events: none;
+  animation: moon-bloom 5s ease-in-out infinite alternate;
 }
 
 .scene-vignette {
@@ -234,13 +248,41 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   pointer-events: none;
 }
 
+.dust-field {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  opacity: var(--dust-opacity);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  transition: opacity .25s ease;
+}
+
+.dust-field i {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #f5dfad;
+  box-shadow: 0 0 8px rgba(255, 202, 112, .65);
+  transform: translate3d(var(--shift-x, 0px), var(--shift-y, 0px), 0);
+  transition: transform .32s ease-out;
+  animation: dust-flicker var(--duration) ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+
 .scene-copy {
   position: absolute;
   z-index: 5;
   top: clamp(126px, 21vh, 205px);
   left: clamp(24px, 9vw, 140px);
   width: min(390px, calc(100% - 48px));
+  opacity: var(--copy-opacity);
   text-shadow: 0 2px 24px rgba(0, 0, 0, .54);
+  transition: opacity .18s linear;
   pointer-events: none;
 }
 
@@ -282,8 +324,8 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   position: absolute;
   z-index: 4;
   bottom: 0;
-  left: 50%;
-  width: min(52vw, 660px);
+  left: 56%;
+  width: min(48vw, 620px);
   height: 88svh;
   min-height: 460px;
   opacity: var(--character-reveal);
@@ -302,7 +344,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   background:
     radial-gradient(ellipse at 50% 55%, rgba(255, 78, 20, .24), transparent 52%),
     radial-gradient(ellipse at 50% 69%, rgba(241, 150, 42, .32), transparent 67%);
-  filter: blur(25px);
+  filter: blur(25px) drop-shadow(0 0 34px rgba(255, 89, 29, .45));
   opacity: var(--aura-opacity);
   transform: scale(1.08);
   animation: aura-flicker 2.2s ease-in-out infinite alternate;
@@ -314,14 +356,15 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   display: grid;
   align-items: end;
   justify-items: center;
-  opacity: 0;
+  opacity: var(--frame-opacity, 0);
   transform: translateY(var(--float-y)) translateZ(0);
   transform-style: preserve-3d;
-  transition: opacity .62s ease, transform .55s ease;
+  transition: opacity .045s linear, transform .55s ease;
 }
 
-.warrior-frame.is-active { opacity: 1; }
-.warrior-frame.is-outgoing { opacity: 0; }
+.warrior-front { --frame-opacity: var(--front-opacity); }
+.warrior-side { --frame-opacity: var(--side-opacity); }
+.warrior-back { --frame-opacity: var(--back-opacity); }
 
 .warrior-frame > img {
   width: auto;
@@ -331,10 +374,19 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   object-fit: contain;
   object-position: center bottom;
   filter:
+    contrast(1.1) saturate(1.12) brightness(.93)
     drop-shadow(0 0 15px rgba(255, 95, 29, var(--aura-opacity)))
-    drop-shadow(0 0 44px rgba(221, 46, 22, var(--aura-opacity)));
-  transition: filter .2s ease;
+    drop-shadow(0 0 42px rgba(221, 46, 22, var(--aura-opacity)));
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 82%, transparent 100%);
+  transform: translate3d(var(--image-x, 0%), var(--image-y, 0px), 0) scale(var(--image-scale, 1));
+  transform-origin: center bottom;
+  transition: filter .2s ease, transform .2s ease;
 }
+
+.warrior-front > img { --image-scale: 1.02; --image-x: 0%; }
+.warrior-side > img { --image-scale: 1.04; --image-x: -12%; }
+.warrior-back > img { --image-scale: 1.05; --image-x: -10%; }
 
 .warrior-placeholder {
   right: 50%;
@@ -428,13 +480,15 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 
 @keyframes caret-blink { to { visibility: hidden; } }
 @keyframes aura-flicker { from { filter: blur(21px); transform: scale(1.04); } to { filter: blur(30px); transform: scale(1.12); } }
+@keyframes moon-bloom { from { filter: blur(2px); } to { filter: blur(5px); } }
+@keyframes dust-flicker { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
 
 @media (max-width: 760px) {
   .landing-header { min-height: 68px; padding: 13px 18px; }
   .scene-copy { top: 118px; left: 24px; width: min(270px, calc(100% - 48px)); }
   .scene-copy h1 { font-size: clamp(44px, 9vw, 66px); }
   .scene-deck { max-width: 260px; font-size: 12px; }
-  .warrior-stage { width: min(84vw, 540px); height: 78svh; min-height: 400px; }
+  .warrior-stage { left: 58%; width: min(84vw, 540px); height: 78svh; min-height: 400px; }
   .background-asset > .asset-placeholder { top: 130px; right: calc(16px + 10vw); width: min(175px, calc(100% - 32px)); min-height: 68px; padding: 8px; gap: 6px; }
   .asset-placeholder strong { font-size: 9px; }
   .asset-placeholder span { font-size: 8px; }
@@ -454,7 +508,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   .scene-copy .eyebrow { margin-bottom: 13px; font-size: 7px; }
   .scene-copy h1 { font-size: clamp(45px, 13vw, 62px); }
   .scene-deck { max-width: 235px; margin-top: 12px; font-size: 11px; }
-  .warrior-stage { width: 100vw; height: 70svh; min-height: 360px; }
+  .warrior-stage { left: 58%; width: 100vw; height: 70svh; min-height: 360px; }
   .scene-copy { top: 148px; }
   .background-asset > .asset-placeholder { top: 150px; right: calc(14px + 10vw); width: min(180px, calc(100% - 28px)); min-height: 58px; padding: 9px; }
   .prompt-panel { bottom: 50px; left: 12px; width: calc(100% - 24px); padding: 12px; }
